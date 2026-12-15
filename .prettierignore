@@ -3,3 +3,4 @@ coverage
 pnpm-lock.yaml
 drizzle
 openapi.json
+CHANGELOG.md
