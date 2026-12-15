@@ -52,3 +52,46 @@ export class AccountNotFoundError extends FamiliesError {
     super('Tu cuenta ya no existe. Vuelve a iniciar sesión.');
   }
 }
+
+export class MemberHasAccountError extends FamiliesError {
+  readonly code = 'member_has_account';
+  constructor() {
+    super('Este miembro ya tiene cuenta: no hace falta invitarlo');
+  }
+}
+
+export class MemberInactiveError extends FamiliesError {
+  readonly code = 'member_inactive';
+  constructor() {
+    super('Este miembro está dado de baja: reactívalo antes de invitarlo');
+  }
+}
+
+/** El token no existe, se reemplazó por otro más reciente o su miembro se dio de baja. */
+export class InviteNotFoundError extends FamiliesError {
+  readonly code = 'invite_not_found';
+  constructor() {
+    super('Esta invitación no es válida. Pide una nueva a un admin de la familia.');
+  }
+}
+
+export class InviteExpiredError extends FamiliesError {
+  readonly code = 'invite_expired';
+  constructor() {
+    super('Esta invitación caducó. Pide una nueva a un admin de la familia.');
+  }
+}
+
+export class InviteAlreadyUsedError extends FamiliesError {
+  readonly code = 'invite_already_used';
+  constructor() {
+    super('Esta invitación ya se usó: el perfil ya tiene una cuenta enlazada');
+  }
+}
+
+export class AlreadyMemberError extends FamiliesError {
+  readonly code = 'already_member';
+  constructor() {
+    super('Ya tienes un perfil en esta familia');
+  }
+}
