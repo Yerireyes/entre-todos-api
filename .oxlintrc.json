@@ -1,26 +1,36 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import", "react", "vitest"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
   },
   "rules": {
-    "react/rules-of-hooks": "error",
-    "react/react-in-jsx-scope": "off",
     "typescript/no-explicit-any": "error",
     "typescript/no-extraneous-class": ["warn", { "allowWithDecorator": true }],
-    "import/no-unassigned-import": ["warn", { "allow": ["reflect-metadata", "**/*.css"] }],
+    "import/no-unassigned-import": ["warn", { "allow": ["reflect-metadata"] }],
     "unicorn/no-null": "off"
   },
   "env": {
-    "node": true,
-    "browser": true
+    "node": true
   },
-  "ignorePatterns": [
-    "**/dist/**",
-    "**/dev-dist/**",
-    "**/routeTree.gen.ts",
-    "packages/db/drizzle/**"
-  ]
+  "overrides": [
+    {
+      "files": ["src/domain/**", "src/contracts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@nestjs/*", "drizzle-orm", "drizzle-orm/*", "bullmq", "node:*"],
+                "message": "domain y contracts deben ser lógica pura: sin framework, base de datos ni Node."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "ignorePatterns": ["dist/**", "drizzle/**"]
 }

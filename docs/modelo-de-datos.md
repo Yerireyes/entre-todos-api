@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Fuente de verdad: [`packages/db/src/schema.ts`](../packages/db/src/schema.ts). Las migraciones están en [`packages/db/drizzle`](../packages/db/drizzle).
+Fuente de verdad: [`src/infrastructure/database/schema.ts`](../src/infrastructure/database/schema.ts). Las migraciones están en [`drizzle/`](../drizzle).
 
 ```mermaid
 erDiagram
@@ -72,4 +72,4 @@ erDiagram
 4. Suma los puntos aprobados y los ajustes, y guarda `period_results` (una fila por miembro y periodo; idempotente).
 5. Para cada miembro que no cumplió, evalúa las `penalty_rules` con su historial y crea `penalty_assignments`.
 
-La lógica pura de los pasos 3 a 5 está en [`packages/domain`](../packages/domain/src) y tiene tests.
+La lógica pura de los pasos 3 a 5 está en [`src/domain`](../src/domain) y tiene tests.

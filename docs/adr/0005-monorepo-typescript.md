@@ -1,6 +1,6 @@
 # ADR 0005 · Monorepo TypeScript con paquetes compilados
 
-- **Estado:** aceptada
+- **Estado:** reemplazada por [ADR 0007](0007-repositorios-separados-y-contrato-openapi.md)
 - **Fecha:** 2026-12-14
 
 ## Contexto

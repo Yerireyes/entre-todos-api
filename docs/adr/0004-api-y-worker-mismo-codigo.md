@@ -10,7 +10,7 @@ Cerrar periodos, asignar penitencias y enviar notificaciones son trabajos en seg
 ## Decisión
 
 - Colas con **BullMQ sobre Redis**.
-- `apps/api` tiene dos puntos de entrada: `main.ts` (servidor HTTP) y `worker.ts` (consumidores de colas y programadores, sin HTTP).
+- La aplicación tiene dos puntos de entrada: `main.ts` (servidor HTTP) y `worker.ts` (consumidores de colas y programadores, sin HTTP).
 - Se construye **una sola imagen Docker**; la plataforma la arranca dos veces con distinto comando.
 - El cierre de periodos se programa cada hora (`upsertJobScheduler`, idempotente). Cada ejecución calcula, en la zona horaria de cada familia, qué periodo acaba de terminar.
 - La idempotencia la garantiza la base de datos: `UNIQUE(member_id, period_start)` en `period_results` e `INSERT … ON CONFLICT DO NOTHING`.

@@ -1,4 +1,6 @@
 # Servicios de desarrollo local: `pnpm infra:up`
+name: entre-todos
+
 services:
   postgres:
     image: postgres:18-alpine

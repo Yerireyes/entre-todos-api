@@ -1,7 +1,5 @@
 dist
-dev-dist
 coverage
-.turbo
 pnpm-lock.yaml
-packages/db/drizzle
-apps/web/src/routeTree.gen.ts
+drizzle
+openapi.json
