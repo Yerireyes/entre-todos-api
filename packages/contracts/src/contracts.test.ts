@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { createFamilySchema, createPenaltyRuleSchema, createTaskLogSchema } from './index.js';
+
+describe('contratos', () => {
+  it('aplica valores por defecto al crear una familia', () => {
+    const family = createFamilySchema.parse({ name: 'Los Pérez', timezone: 'America/Lima' });
+    expect(family).toMatchObject({ weekStartsOn: 1, periodType: 'weekly', targetPoints: null });
+  });
+
+  it('rechaza zonas horarias inválidas', () => {
+    expect(createFamilySchema.safeParse({ name: 'X Y', timezone: 'Lima' }).success).toBe(false);
+  });
+
+  it('una regla por ventana necesita una ventana suficiente', () => {
+    const result = createPenaltyRuleSchema.safeParse({
+      name: 'Tres de cuatro',
+      mode: 'window',
+      missesRequired: 3,
+      windowPeriods: 2,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('no permite registrar tareas en el futuro', () => {
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+    const result = createTaskLogSchema.safeParse({
+      taskId: '0193b0a6-7c1e-7f3a-9d2b-5e8f1a2b3c4d',
+      doneAt: tomorrow,
+    });
+    expect(result.success).toBe(false);
+  });
+});

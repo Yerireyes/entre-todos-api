@@ -1,0 +1,32 @@
+{
+  "name": "entre-todos",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reparto justo de las tareas del hogar en familia, con puntos por esfuerzo, metas y penitencias.",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev dev:worker",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @entre-todos/db db:generate",
+    "db:migrate": "pnpm --filter @entre-todos/db db:migrate",
+    "db:seed": "pnpm --filter @entre-todos/db db:seed",
+    "db:studio": "pnpm --filter @entre-todos/db db:studio",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0",
+    "prettier": "^3.6.0",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  }
+}

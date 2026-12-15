@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/dev-dist
+**/coverage
+**/.turbo
+**/*.tsbuildinfo
+.git
+.env
+.env.*
+!.env.example

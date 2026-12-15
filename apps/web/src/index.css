@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+
+  --color-cream: #fbf7f2;
+  --color-ink: #264653;
+  --color-brand-50: #eaf5f1;
+  --color-brand-100: #cfe9df;
+  --color-brand-500: #2a9d8f;
+  --color-brand-700: #1f6f5c;
+  --color-brand-900: #123f35;
+  --color-coral: #e76f51;
+  --color-sun: #f4a261;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+}
