@@ -12,14 +12,12 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
-  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -32,7 +30,10 @@ import {
   type LoginBody,
   type RegisterBody,
 } from '../../../contracts/index.js';
-import { ZodValidationPipe } from '../../../infrastructure/http/zod-validation.pipe.js';
+import {
+  ApiErrorResponse,
+  ApiValidationErrorResponse,
+} from '../../../infrastructure/http/api-error-response.js';
 import { InvalidSessionError } from '../application/auth.errors.js';
 import { AuthService, type ClientInfo, type IssuedSession } from '../application/auth.service.js';
 import { AUTH_CONFIG, type AuthConfig } from '../auth.config.js';
@@ -58,9 +59,10 @@ export class AuthController {
   @Post('register')
   @ApiOperation({ summary: 'Crear una cuenta con correo y contraseña' })
   @ApiCreatedResponse({ standardSchema: authResponseSchema })
-  @ApiConflictResponse({ description: 'Ya existe una cuenta con ese correo' })
+  @ApiValidationErrorResponse()
+  @ApiErrorResponse(409, 'Ya existe una cuenta con ese correo')
   async register(
-    @Body(new ZodValidationPipe(registerBodySchema)) body: RegisterBody,
+    @Body({ schema: registerBodySchema }) body: RegisterBody,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<AuthResponse> {
@@ -72,9 +74,10 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Iniciar sesión' })
   @ApiOkResponse({ standardSchema: authResponseSchema })
-  @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos' })
+  @ApiValidationErrorResponse()
+  @ApiErrorResponse(401, 'Correo o contraseña incorrectos')
   async login(
-    @Body(new ZodValidationPipe(loginBodySchema)) body: LoginBody,
+    @Body({ schema: loginBodySchema }) body: LoginBody,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<AuthResponse> {
@@ -92,8 +95,8 @@ export class AuthController {
       'Un 409 significa que otra pestaña renovó primero: basta con reintentar.',
   })
   @ApiOkResponse({ standardSchema: authResponseSchema })
-  @ApiUnauthorizedResponse({ description: 'Sesión vencida, cerrada o inválida' })
-  @ApiConflictResponse({ description: 'La sesión se renovó en paralelo; reintentar' })
+  @ApiErrorResponse(401, 'Sesión vencida, cerrada o inválida')
+  @ApiErrorResponse(409, 'La sesión se renovó en paralelo; reintentar')
   async refresh(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -122,7 +125,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Usuario de la sesión actual' })
   @ApiOkResponse({ standardSchema: authUserSchema })
-  @ApiUnauthorizedResponse({ description: 'Falta el access token o venció' })
+  @ApiErrorResponse(401, 'Falta el access token o venció')
   me(@CurrentUser() auth: AuthContext): Promise<AuthUser> {
     return this.auth.me(auth.userId);
   }

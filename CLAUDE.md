@@ -5,7 +5,7 @@ Backend (NestJS 12, ESM) de una app para repartir las tareas del hogar en famili
 ## Mapa
 
 - `src/domain`: reglas de negocio puras (metas, periodos, penitencias, permisos, catálogo base), con tests. Un lint prohíbe importar NestJS, Drizzle, BullMQ o Node aquí.
-- `src/contracts`: esquemas Zod de la API. Se valida con `ZodValidationPipe` y se documenta con `@ApiOkResponse({ standardSchema })`.
+- `src/contracts`: esquemas Zod de la API. Se validan declarándolos en el decorador (`@Body({ schema })`, pipe global de Standard Schema) y se documentan con `@ApiOkResponse({ standardSchema })` y `@ApiErrorResponse()`; así entran solos en `openapi.json`.
 - `src/infrastructure/database/schema.ts` es la fuente de verdad de la BD. Tras cambiarlo: `pnpm db:generate` y commitear la migración.
 - `src/modules/<m>/{application,infrastructure,http}`: los servicios dependen de puertos (clases abstractas), no de Drizzle.
 - `main.ts` = HTTP, `worker.ts` = colas BullMQ. Mismo código, dos procesos.

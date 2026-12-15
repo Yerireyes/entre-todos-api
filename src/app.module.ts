@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
+import { createValidationPipe } from './infrastructure/http/validation.js';
 import { LoggingModule } from './infrastructure/logging/logging.module.js';
 import { QueueModule } from './infrastructure/queue/queue.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -20,6 +22,10 @@ import { PeriodsModule } from './modules/periods/periods.module.js';
     CatalogModule,
     PeriodsModule,
     // Próximos: FamiliesModule, MembersModule, TasksModule, TaskLogsModule, PenaltiesModule
+  ],
+  providers: [
+    // Valida cada parámetro con el esquema declarado en su decorador: @Body({ schema }).
+    { provide: APP_PIPE, useFactory: createValidationPipe },
   ],
 })
 export class AppModule {}
