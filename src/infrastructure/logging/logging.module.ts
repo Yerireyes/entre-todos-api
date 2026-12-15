@@ -14,7 +14,7 @@ import { ENV, type Env } from '../../config/env.js';
             env.NODE_ENV === 'development'
               ? { target: 'pino-pretty', options: { singleLine: true } }
               : undefined,
-          redact: ['req.headers.authorization', 'req.headers.cookie'],
+          redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
         },
       }),
     }),

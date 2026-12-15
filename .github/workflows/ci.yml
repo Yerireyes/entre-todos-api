@@ -29,8 +29,8 @@ jobs:
       - name: El contrato OpenAPI está al día
         run: pnpm openapi:export && git diff --exit-code openapi.json
 
-  migrations:
-    name: Migraciones contra PostgreSQL real
+  database:
+    name: Migraciones y e2e contra PostgreSQL y Redis reales
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -43,8 +43,16 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U entretodos"
           --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       DATABASE_URL: postgres://entretodos:entretodos@localhost:5432/entretodos
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: secreto-solo-para-la-ci-de-al-menos-32-caracteres
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -57,6 +65,7 @@ jobs:
         run: pnpm db:generate && git diff --exit-code drizzle
       - run: pnpm db:migrate
       - run: pnpm db:seed
+      - run: pnpm test:e2e
 
   docker:
     name: Imagen de la API

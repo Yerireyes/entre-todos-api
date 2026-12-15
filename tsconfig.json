@@ -23,5 +23,12 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["src", "scripts", "vitest.config.ts", "drizzle.config.ts"]
+  "include": [
+    "src",
+    "scripts",
+    "test",
+    "vitest.config.ts",
+    "vitest.e2e.config.ts",
+    "drizzle.config.ts"
+  ]
 }

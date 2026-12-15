@@ -47,6 +47,7 @@ flowchart LR
 - **Monolito modular**: módulos de negocio aislados, con la lógica de dominio separada del framework ([ADR 0001](docs/adr/0001-monolito-modular.md)).
 - **API y worker** comparten código y escalan por separado ([ADR 0004](docs/adr/0004-api-y-worker-mismo-codigo.md)).
 - **Contrato OpenAPI** generado desde esquemas Zod; los clientes generan sus tipos a partir de él ([ADR 0007](docs/adr/0007-repositorios-separados-y-contrato-openapi.md)).
+- **Autenticación** con access token corto y refresh token rotativo en cookie `httpOnly`, con detección de reutilización ([ADR 0008](docs/adr/0008-autenticacion-con-tokens-rotativos.md)).
 - Modelo de datos y decisiones: [docs/modelo-de-datos.md](docs/modelo-de-datos.md) · [docs/adr](docs/adr).
 
 ## Stack
@@ -96,6 +97,7 @@ pnpm dev             # API :3000 + worker, recargando al guardar
 | -------------------------------------------- | ----------------------------------------------------------------------- |
 | `pnpm dev`                                   | API y worker en modo watch                                              |
 | `pnpm build` / `typecheck` / `test` / `lint` | Calidad del código                                                      |
+| `pnpm test:e2e`                              | Tests de punta a punta contra Postgres y Redis (`pnpm infra:up` antes)  |
 | `pnpm openapi:export`                        | Actualiza `openapi.json` (hazlo y commitéalo al cambiar la API)         |
 | `pnpm db:generate`                           | Crea una migración a partir de cambios en el esquema                    |
 | `pnpm db:migrate` / `db:seed` / `db:studio`  | Aplicar migraciones, cargar datos de ejemplo, explorar la base de datos |
@@ -107,7 +109,8 @@ pnpm dev             # API :3000 + worker, recargando al guardar
 - [x] Dominio: metas por capacidad, periodos por zona horaria, reglas de penitencia y permisos
 - [x] Worker: cierre de periodos y asignación de penitencias (idempotente)
 - [x] Contrato OpenAPI para los clientes
-- [ ] Autenticación (correo/contraseña y Google, con refresh tokens rotativos)
+- [x] Autenticación con correo y contraseña: argon2id, JWT de 15 min y refresh tokens rotativos
+- [ ] Login con Google · verificación de correo · recuperar contraseña · límite de intentos
 - [ ] Familias, miembros e invitaciones
 - [ ] Catálogo de tareas y registro de tareas (propias y de otros)
 - [ ] Notificaciones push · Row-Level Security

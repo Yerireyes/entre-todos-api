@@ -16,7 +16,7 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
 
   const env = app.get<Env>(ENV);
-  configureHttp(app);
+  await configureHttp(app);
   app.enableCors({ origin: env.WEB_ORIGIN.split(','), credentials: true });
   app.enableShutdownHooks();
   setupOpenApi(app);
