@@ -16,6 +16,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     )
     .setVersion('1.0')
     .addBearerAuth()
+    .addCookieAuth('et_refresh')
     .build();
   return SwaggerModule.createDocument(app, config);
 }

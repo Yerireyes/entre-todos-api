@@ -7,9 +7,11 @@ import { Queue } from 'bullmq';
 import { sql } from 'drizzle-orm';
 import { DATABASE } from '../../infrastructure/database/database.module.js';
 import { QUEUES } from '../../infrastructure/queue/queues.js';
+import { Public } from '../auth/http/auth.decorators.js';
 
 const CHECK_TIMEOUT_MS = 2_000;
 
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

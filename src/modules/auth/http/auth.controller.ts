@@ -1,0 +1,148 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Post,
+  Req,
+  Res,
+  UseFilters,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import {
+  authResponseSchema,
+  authUserSchema,
+  loginBodySchema,
+  registerBodySchema,
+  type AuthResponse,
+  type AuthUser,
+  type LoginBody,
+  type RegisterBody,
+} from '../../../contracts/index.js';
+import { ZodValidationPipe } from '../../../infrastructure/http/zod-validation.pipe.js';
+import { InvalidSessionError } from '../application/auth.errors.js';
+import { AuthService, type ClientInfo, type IssuedSession } from '../application/auth.service.js';
+import { AUTH_CONFIG, type AuthConfig } from '../auth.config.js';
+import { AuthErrorsFilter } from './auth-errors.filter.js';
+import { CurrentUser, Public, type AuthContext } from './auth.decorators.js';
+import {
+  clearRefreshCookie,
+  readRefreshCookie,
+  REFRESH_COOKIE,
+  setRefreshCookie,
+} from './refresh-cookie.js';
+
+@ApiTags('auth')
+@Controller('auth')
+@UseFilters(AuthErrorsFilter)
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+  ) {}
+
+  @Public()
+  @Post('register')
+  @ApiOperation({ summary: 'Crear una cuenta con correo y contraseña' })
+  @ApiCreatedResponse({ standardSchema: authResponseSchema })
+  @ApiConflictResponse({ description: 'Ya existe una cuenta con ese correo' })
+  async register(
+    @Body(new ZodValidationPipe(registerBodySchema)) body: RegisterBody,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<AuthResponse> {
+    return this.respond(reply, await this.auth.register(body, clientInfo(request)));
+  }
+
+  @Public()
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Iniciar sesión' })
+  @ApiOkResponse({ standardSchema: authResponseSchema })
+  @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos' })
+  async login(
+    @Body(new ZodValidationPipe(loginBodySchema)) body: LoginBody,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<AuthResponse> {
+    return this.respond(reply, await this.auth.login(body, clientInfo(request)));
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth(REFRESH_COOKIE)
+  @ApiOperation({
+    summary: 'Renovar la sesión',
+    description:
+      'Usa el refresh token de la cookie, lo rota y devuelve un access token nuevo. ' +
+      'Un 409 significa que otra pestaña renovó primero: basta con reintentar.',
+  })
+  @ApiOkResponse({ standardSchema: authResponseSchema })
+  @ApiUnauthorizedResponse({ description: 'Sesión vencida, cerrada o inválida' })
+  @ApiConflictResponse({ description: 'La sesión se renovó en paralelo; reintentar' })
+  async refresh(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<AuthResponse> {
+    const token = readRefreshCookie(request);
+    if (!token) throw new InvalidSessionError();
+    return this.respond(reply, await this.auth.refresh(token, clientInfo(request)));
+  }
+
+  @Public()
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiCookieAuth(REFRESH_COOKIE)
+  @ApiOperation({ summary: 'Cerrar la sesión actual' })
+  @ApiNoContentResponse()
+  async logout(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<void> {
+    const token = readRefreshCookie(request);
+    if (token) await this.auth.logout(token);
+    clearRefreshCookie(reply, this.config.secureCookies);
+  }
+
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Usuario de la sesión actual' })
+  @ApiOkResponse({ standardSchema: authUserSchema })
+  @ApiUnauthorizedResponse({ description: 'Falta el access token o venció' })
+  me(@CurrentUser() auth: AuthContext): Promise<AuthUser> {
+    return this.auth.me(auth.userId);
+  }
+
+  private respond(reply: FastifyReply, session: IssuedSession): AuthResponse {
+    setRefreshCookie(
+      reply,
+      session.refreshToken,
+      session.refreshExpiresAt,
+      this.config.secureCookies,
+    );
+    return {
+      accessToken: session.accessToken,
+      tokenType: 'Bearer',
+      expiresIn: session.expiresIn,
+      user: session.user,
+    };
+  }
+}
+
+function clientInfo(request: FastifyRequest): ClientInfo {
+  return { userAgent: request.headers['user-agent'] ?? null, ip: request.ip ?? null };
+}

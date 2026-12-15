@@ -5,7 +5,9 @@ import {
   type DefaultCatalogResponse,
 } from '../../../contracts/index.js';
 import { DEFAULT_CATEGORIES, DEFAULT_PENALTIES, DEFAULT_TASKS } from '../../../domain/index.js';
+import { Public } from '../../auth/http/auth.decorators.js';
 
+@Public()
 @ApiTags('catalog')
 @Controller('catalog')
 export class CatalogController {
