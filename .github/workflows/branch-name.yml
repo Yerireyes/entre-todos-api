@@ -1,0 +1,21 @@
+name: Nombre de rama
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+jobs:
+  branch-name:
+    name: Nombre de rama
+    runs-on: ubuntu-latest
+    # El PR de release lo abre release-please con su propia rama.
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    steps:
+      - name: La rama sigue <tipo>/<módulo>/api-<código>-<NNNN>
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if [[ ! "$BRANCH" =~ ^(feat|fix|chore|refactor)/[a-z0-9-]+/api-[a-z]{3}-[0-9]{4}$ ]]; then
+            echo "::error::La rama '$BRANCH' no cumple <tipo>/<módulo>/api-<código>-<NNNN> (p. ej. feat/families/api-fam-0005). Ver CONTRIBUTING.md."
+            exit 1
+          fi

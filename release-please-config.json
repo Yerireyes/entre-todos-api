@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "8f37268aededeba46b4dabd0e9e71471ba0226d0",
+  "include-v-in-tag": true,
+  "include-component-in-tag": false,
+  "pull-request-title-pattern": "chore: publicar versión ${version}",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "entre-todos-api",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": false,
+      "changelog-path": "CHANGELOG.md",
+      "changelog-sections": [
+        { "type": "feat", "section": "Nuevas funcionalidades" },
+        { "type": "fix", "section": "Correcciones" },
+        { "type": "perf", "section": "Rendimiento" },
+        { "type": "refactor", "section": "Refactorización", "hidden": true },
+        { "type": "docs", "section": "Documentación", "hidden": true },
+        { "type": "chore", "section": "Mantenimiento", "hidden": true }
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "openapi.json",
+          "jsonpath": "$.info.version"
+        }
+      ]
+    }
+  }
+}

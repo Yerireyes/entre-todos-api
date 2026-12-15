@@ -1,0 +1,40 @@
+name: Título del PR
+
+# Con squash, el título del PR es el commit que llega a main y el que lee release-please.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  pr-title:
+    name: Título del PR
+    runs-on: ubuntu-latest
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    steps:
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            chore
+            docs
+          requireScope: true
+          scopes: |
+            infra
+            auth
+            families
+            catalog
+            periods
+            deploy
+          # Descripción en minúscula y el ID de la historia al final: «… [API-FAM-0005]».
+          subjectPattern: ^[^A-Z].* \[API-[A-Z]{3}-[0-9]{4}\]$
+          subjectPatternError: |
+            La descripción «{subject}» debe empezar en minúscula y terminar con el ID de la
+            historia entre corchetes, p. ej. «feat(families): crear una familia [API-FAM-0005]».
