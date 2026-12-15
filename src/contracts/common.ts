@@ -21,9 +21,11 @@ export const cursorPageQuerySchema = z.object({
 export type CursorPageQuery = z.infer<typeof cursorPageQuerySchema>;
 
 /** Forma estándar de los errores de la API. */
-export const apiErrorSchema = z.object({
-  statusCode: z.int(),
-  message: z.string(),
-  issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
-});
+export const apiErrorSchema = z
+  .object({
+    statusCode: z.int(),
+    message: z.string(),
+    issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+  })
+  .meta({ id: 'ApiError' });
 export type ApiError = z.infer<typeof apiErrorSchema>;

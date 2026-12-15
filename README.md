@@ -117,6 +117,7 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Versionado semántico automático y contrato adjunto a cada release
 - [x] Autenticación con correo y contraseña: argon2id, JWT de 15 min y refresh tokens rotativos
 - [ ] Login con Google · verificación de correo · recuperar contraseña · límite de intentos
-- [ ] Familias, miembros e invitaciones
+- [x] Familias: crear una familia con el catálogo base y ver sus miembros
+- [ ] Altas de miembros, miembros sin cuenta e invitaciones
 - [ ] Catálogo de tareas y registro de tareas (propias y de otros)
 - [ ] Notificaciones push · Row-Level Security
