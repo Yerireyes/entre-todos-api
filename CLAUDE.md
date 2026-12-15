@@ -9,6 +9,8 @@ Backend (NestJS 12, ESM) de una app para repartir las tareas del hogar en famili
 - `src/infrastructure/database/schema.ts` es la fuente de verdad de la BD. Tras cambiarlo: `pnpm db:generate` y commitear la migración.
 - `src/modules/<m>/{application,infrastructure,http}`: los servicios dependen de puertos (clases abstractas), no de Drizzle.
 - `main.ts` = HTTP, `worker.ts` = colas BullMQ. Mismo código, dos procesos.
+- `src/modules/auth`: un guard global exige access token en toda la API. Las rutas abiertas llevan `@Public()`; el usuario se obtiene con `@CurrentUser()` (docs/adr/0008).
+- `test/e2e`: tests contra Postgres y Redis reales (`pnpm infra:up && pnpm db:migrate && pnpm test:e2e`).
 
 ## Convenciones
 
@@ -20,4 +22,4 @@ Backend (NestJS 12, ESM) de una app para repartir las tareas del hogar en famili
 
 ## Verificación
 
-`pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm build`
+`pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm build`, y `pnpm test:e2e` si cambia algo que toca BD, Redis o HTTP.
