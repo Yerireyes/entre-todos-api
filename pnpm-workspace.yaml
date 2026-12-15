@@ -1,6 +1,4 @@
-packages:
-  - apps/*
-  - packages/*
+# Ajustes de pnpm (no es un monorepo: solo hay un paquete).
 
 # pnpm no ejecuta scripts de instalación salvo los aprobados aquí (protección de cadena de suministro).
 allowBuilds:

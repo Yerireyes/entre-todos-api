@@ -23,9 +23,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm format:check
-      - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build
+      - name: El contrato OpenAPI está al día
+        run: pnpm openapi:export && git diff --exit-code openapi.json
 
   migrations:
     name: Migraciones contra PostgreSQL real
@@ -51,9 +53,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run build --filter=@entre-todos/db...
       - name: El esquema no tiene cambios sin migración
-        run: pnpm db:generate && git diff --exit-code packages/db/drizzle
+        run: pnpm db:generate && git diff --exit-code drizzle
       - run: pnpm db:migrate
       - run: pnpm db:seed
 
@@ -66,7 +67,6 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: apps/api/Dockerfile
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
