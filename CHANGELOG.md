@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.2.0...v0.3.0) (2026-12-15)
+
+
+### Nuevas funcionalidades
+
+* **families:** invitaciones para reclamar un perfil [API-FAM-0008] ([#11](https://github.com/Yerireyes/entre-todos-api/issues/11)) ([d72b248](https://github.com/Yerireyes/entre-todos-api/commit/d72b2481d8bbaf5f7a20bead98ffe559bdc4ada8))
+
 ## [0.2.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.1.0...v0.2.0) (2026-12-15)
 
 
