@@ -64,12 +64,12 @@ Si el PR cambia `openapi.json` (`pnpm openapi:export`), el frontend necesita des
 
 ## Versionado
 
-Las versiones siguen [SemVer](https://semver.org/lang/es/) y las calcula [release-please](https://github.com/googleapis/release-please); nadie escribe el número a mano. La API empieza en `0.x` hasta que el contrato sea estable.
+Las versiones siguen [SemVer](https://semver.org/lang/es/) y las calcula [release-please](https://github.com/googleapis/release-please); nadie escribe el número a mano. La API empieza en `0.1.0` y sigue en `0.x` hasta que el contrato sea estable. El primer release lo fija `initial-version`: sin él, release-please ignora el manifest cuando aún no hay ningún release y publica `1.0.0`.
 
-| Archivo                         | Qué contiene                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| `release-please-config.json`    | Tags `vX.Y.Z`, título del PR de release, secciones del CHANGELOG y `extra-files`   |
-| `.release-please-manifest.json` | Versión publicada actual                                                           |
-| `.github/workflows/release.yml` | Ejecuta release-please con el secreto `RELEASE_PLEASE_TOKEN` y adjunta el contrato |
+| Archivo                         | Qué contiene                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `release-please-config.json`    | Versión inicial, tags `vX.Y.Z`, título del PR de release, secciones del CHANGELOG y `extra-files` |
+| `.release-please-manifest.json` | Versión publicada actual                                                                          |
+| `.github/workflows/release.yml` | Ejecuta release-please con el secreto `RELEASE_PLEASE_TOKEN` y adjunta el contrato                |
 
 `openapi.json` repite la versión en `info.version`, por eso está en `extra-files`. La CI compara el contrato por contenido (`pnpm openapi:check`), no texto contra texto, porque release-please reescribe el JSON.
