@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import { APP_VERSION } from '../../config/app-version.js';
 
 /**
  * Especificación OpenAPI de la API. Los esquemas salen directamente de src/contracts: los
@@ -14,7 +15,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setDescription(
       'Reparto justo de las tareas del hogar: familias, tareas, puntos y penitencias.',
     )
-    .setVersion('1.0')
+    .setVersion(APP_VERSION)
     .addBearerAuth()
     .addCookieAuth('et_refresh')
     .build();

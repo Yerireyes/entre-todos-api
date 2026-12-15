@@ -20,6 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "openapi:export": "nest build && node dist/openapi-export.js",
+    "openapi:check": "nest build && node dist/openapi-export.js --check",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/infrastructure/database/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",

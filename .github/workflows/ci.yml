@@ -27,7 +27,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - name: El contrato OpenAPI está al día
-        run: pnpm openapi:export && git diff --exit-code openapi.json
+        run: pnpm openapi:check
 
   database:
     name: Migraciones y e2e contra PostgreSQL y Redis reales
