@@ -758,6 +758,204 @@
           "families"
         ]
       }
+    },
+    "/api/v1/families/{familyId}/members": {
+      "post": {
+        "description": "Para quien no tiene cuenta, como un niño: podrá reclamar su perfil con una invitación. Si no se indica, la capacidad es 100 para un adulto y 40 para un niño, y el color se elige de la paleta entre los que no usa otro miembro.",
+        "operationId": "MembersController_create_v1",
+        "parameters": [
+          {
+            "name": "familyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMemberBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyMember"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos: `issues` indica cada campo con problemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el access token o venció",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_family_admin`: solo un admin de la familia puede hacerlo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`family_not_found`: la familia no existe o no eres miembro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dar de alta un miembro sin cuenta",
+        "tags": [
+          "families"
+        ]
+      }
+    },
+    "/api/v1/families/{familyId}/members/{memberId}": {
+      "patch": {
+        "description": "Solo cambia lo que se envía. `active: false` lo da de baja sin borrar su historial y `active: true` lo reactiva. La familia siempre conserva al menos un admin activo con cuenta, y un miembro sin cuenta no puede ser admin.",
+        "operationId": "MembersController_update_v1",
+        "parameters": [
+          {
+            "name": "familyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyMember"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos: `issues` indica cada campo con problemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el access token o venció",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_family_admin`: solo un admin de la familia puede hacerlo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`family_not_found` (la familia no existe o no eres miembro) o `member_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`last_admin` (dejaría la familia sin admin) o `admin_requires_account` (sin cuenta no puede ser admin)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar un miembro",
+        "tags": [
+          "families"
+        ]
+      }
     }
   },
   "info": {
@@ -789,6 +987,17 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "family_not_found",
+              "member_not_found",
+              "not_family_admin",
+              "admin_requires_account",
+              "last_admin",
+              "account_not_found"
+            ]
           },
           "message": {
             "type": "string"
@@ -1029,6 +1238,80 @@
           "myRole"
         ],
         "additionalProperties": false
+      },
+      "CreateMemberBody": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "role": {
+            "default": "adult",
+            "type": "string",
+            "enum": [
+              "adult",
+              "child"
+            ]
+          },
+          "capacityPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "targetPoints": {
+            "default": null,
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "required": [
+          "displayName"
+        ]
+      },
+      "UpdateMemberBody": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "adult",
+              "child"
+            ]
+          },
+          "capacityPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "targetPoints": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "color": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

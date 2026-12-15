@@ -20,10 +20,26 @@ export const cursorPageQuerySchema = z.object({
 });
 export type CursorPageQuery = z.infer<typeof cursorPageQuerySchema>;
 
+/**
+ * Códigos de error estables, para cuando el estado HTTP no basta para distinguir el caso (p. ej.
+ * dos 409 distintos en la misma ruta). El `message` es para mostrar; el `code`, para decidir.
+ */
+export const API_ERROR_CODES = [
+  'family_not_found',
+  'member_not_found',
+  'not_family_admin',
+  'admin_requires_account',
+  'last_admin',
+  'account_not_found',
+] as const;
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+
 /** Forma estándar de los errores de la API. */
 export const apiErrorSchema = z
   .object({
     statusCode: z.int(),
+    /** Solo en los errores de negocio que lo necesitan; los de validación usan `issues`. */
+    code: z.enum(API_ERROR_CODES).optional(),
     message: z.string(),
     issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
   })

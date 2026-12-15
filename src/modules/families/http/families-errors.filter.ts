@@ -1,25 +1,24 @@
 import { Catch, HttpStatus, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
-import type { ApiError } from '../../../contracts/index.js';
-import {
-  AccountNotFoundError,
-  FamiliesError,
-  FamilyNotFoundError,
-} from '../application/families.errors.js';
+import type { ApiError, ApiErrorCode } from '../../../contracts/index.js';
+import { FamiliesError } from '../application/families.errors.js';
 
-/** Traduce los errores de negocio de familias a respuestas HTTP. */
+const STATUS_BY_CODE: Partial<Record<ApiErrorCode, number>> = {
+  family_not_found: HttpStatus.NOT_FOUND,
+  member_not_found: HttpStatus.NOT_FOUND,
+  not_family_admin: HttpStatus.FORBIDDEN,
+  admin_requires_account: HttpStatus.CONFLICT,
+  last_admin: HttpStatus.CONFLICT,
+  account_not_found: HttpStatus.UNAUTHORIZED,
+};
+
+/** Traduce los errores de negocio de familias a respuestas HTTP con su `code`. */
 @Catch(FamiliesError)
 export class FamiliesErrorsFilter implements ExceptionFilter {
   catch(error: FamiliesError, host: ArgumentsHost): void {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
-    const statusCode = statusFor(error);
-    const body: ApiError = { statusCode, message: error.message };
+    const statusCode = STATUS_BY_CODE[error.code] ?? HttpStatus.BAD_REQUEST;
+    const body: ApiError = { statusCode, code: error.code, message: error.message };
     void reply.status(statusCode).send(body);
   }
-}
-
-function statusFor(error: FamiliesError): number {
-  if (error instanceof FamilyNotFoundError) return HttpStatus.NOT_FOUND;
-  if (error instanceof AccountNotFoundError) return HttpStatus.UNAUTHORIZED;
-  return HttpStatus.BAD_REQUEST;
 }

@@ -48,7 +48,33 @@ export interface NewFounder {
   displayName: string;
   role: MemberRole;
   capacityPercent: number;
+  color: string;
 }
+
+/** Un miembro sin cuenta dado de alta por un admin. */
+export interface NewMember {
+  displayName: string;
+  role: MemberRole;
+  capacityPercent: number;
+  targetPoints: number | null;
+  color: string;
+}
+
+/** Cambios de un miembro; un campo ausente no se toca. */
+export interface MemberPatch {
+  displayName?: string;
+  role?: MemberRole;
+  capacityPercent?: number;
+  targetPoints?: number | null;
+  color?: string | null;
+  active?: boolean;
+}
+
+/**
+ * Comprobación que se ejecuta con los miembros actuales de la familia antes de aplicar un
+ * cambio. Lanza un error para cancelarlo.
+ */
+export type MembersGuard = (members: readonly MemberRecord[]) => void;
 
 /** Una familia vista desde uno de sus miembros con cuenta. */
 export interface MembershipRecord {
@@ -66,6 +92,19 @@ export abstract class FamiliesRepository {
   abstract findWithMembers(familyId: string): Promise<FamilyWithMembers | null>;
   /** Miembros activos del usuario, de la familia más antigua a la más reciente. */
   abstract listMemberships(userId: string): Promise<MembershipRecord[]>;
+  abstract addMember(familyId: string, member: NewMember): Promise<MemberRecord>;
+  /**
+   * Aplica `patch` al miembro de forma atómica: bloquea los miembros de la familia, ejecuta
+   * `guard` con su estado actual y solo entonces guarda. Así dos cambios simultáneos no pueden
+   * saltarse las reglas (p. ej. dejar la familia sin admin). Devuelve `null` si el miembro no
+   * pertenece a la familia.
+   */
+  abstract updateMember(
+    familyId: string,
+    memberId: string,
+    patch: MemberPatch,
+    guard: MembersGuard,
+  ): Promise<MemberRecord | null>;
 }
 
 /** Lectura de las cuentas, que pertenecen al módulo de autenticación. */
