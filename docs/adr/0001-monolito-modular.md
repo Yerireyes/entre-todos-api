@@ -9,7 +9,7 @@ Entre Todos debe poder crecer (más familias, app móvil, notificaciones, nuevos
 
 ## Decisión
 
-Una sola aplicación backend (`apps/api`) organizada en **módulos de negocio aislados** (`families`, `members`, `tasks`, `task-logs`, `periods`, `penalties`, …). Cada módulo tiene sus capas:
+Una sola aplicación backend (este repositorio) organizada en **módulos de negocio aislados** (`families`, `members`, `tasks`, `task-logs`, `periods`, `penalties`, …). Cada módulo tiene sus capas:
 
 ```
 modules/<módulo>/
@@ -18,7 +18,7 @@ modules/<módulo>/
 └─ http/            # controladores REST (cuando el módulo expone API)
 ```
 
-Las reglas de negocio puras viven fuera del framework, en `packages/domain`.
+Las reglas de negocio puras viven fuera del framework, en `src/domain` (un lint prohíbe que importen NestJS, Drizzle, BullMQ o Node).
 
 ## Consecuencias
 
