@@ -1,4 +1,4 @@
-import { MEMBER_ROLES, PERIOD_TYPES } from '../domain/index.js';
+import { MEMBER_ROLES, PERIOD_TYPES, ROLES_WITHOUT_ACCOUNT } from '../domain/index.js';
 import { z } from 'zod';
 import { hexColorSchema, idSchema, timezoneSchema } from './common.js';
 
@@ -91,19 +91,55 @@ export const updateFamilySettingsSchema = z.object({
   adultsCanManageCatalog: z.boolean().optional(),
 });
 
-export const createMemberSchema = z.object({
-  displayName: z.string().trim().min(1).max(40),
-  role: z.enum(MEMBER_ROLES).default('adult'),
-  capacityPercent: z.int().min(0).max(200).default(100),
-  targetPoints: z.int().min(0).max(10_000).nullable().default(null),
-  color: hexColorSchema.optional(),
-});
-export type CreateMemberInput = z.input<typeof createMemberSchema>;
+const displayNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Escribe un nombre')
+  .max(40, 'El nombre no puede pasar de 40 caracteres');
+const capacityPercentSchema = z
+  .int()
+  .min(0, 'La capacidad va de 0 a 200')
+  .max(200, 'La capacidad va de 0 a 200');
+const memberTargetPointsSchema = z.int().min(0).max(10_000).nullable();
 
-export const updateMemberSchema = createMemberSchema.partial().extend({
-  active: z.boolean().optional(),
-});
+/**
+ * Alta de un miembro sin cuenta (p. ej. un niño). Podrá reclamar su perfil más adelante con una
+ * invitación. No puede ser admin: un admin necesita una cuenta para administrar.
+ */
+export const createMemberSchema = z
+  .object({
+    displayName: displayNameSchema,
+    role: z.enum(ROLES_WITHOUT_ACCOUNT).default('adult'),
+    /** Si no se indica: 100 para un adulto y 40 para un niño. */
+    capacityPercent: capacityPercentSchema.optional(),
+    targetPoints: memberTargetPointsSchema.default(null),
+    /** Si no se indica, se asigna uno de la paleta que no use otro miembro. */
+    color: hexColorSchema.optional(),
+  })
+  .meta({ id: 'CreateMemberBody' });
+export type CreateMemberInput = z.input<typeof createMemberSchema>;
+export type CreateMemberBody = z.output<typeof createMemberSchema>;
+
+/**
+ * Edición parcial de un miembro: solo cambia lo que se envía. `active: false` lo da de baja
+ * (conserva su historial) y `active: true` lo reactiva. Sin valores por defecto a propósito:
+ * un campo omitido nunca se pisa.
+ */
+export const updateMemberSchema = z
+  .object({
+    displayName: displayNameSchema.optional(),
+    role: z.enum(MEMBER_ROLES).optional(),
+    capacityPercent: capacityPercentSchema.optional(),
+    targetPoints: memberTargetPointsSchema.optional(),
+    color: hexColorSchema.nullable().optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'Indica al menos un campo para cambiar',
+  })
+  .meta({ id: 'UpdateMemberBody' });
 export type UpdateMemberInput = z.input<typeof updateMemberSchema>;
+export type UpdateMemberBody = z.output<typeof updateMemberSchema>;
 
 /** PIN para registrar desde una tablet compartida (4 a 6 dígitos). */
 export const setMemberPinSchema = z.object({

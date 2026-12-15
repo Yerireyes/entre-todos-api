@@ -8,9 +8,13 @@ import {
   FamiliesRepository,
   type FamilyRecord,
   type FamilyWithMembers,
+  type MemberPatch,
+  type MemberRecord,
+  type MembersGuard,
   type MembershipRecord,
   type NewFamily,
   type NewFounder,
+  type NewMember,
 } from '../application/ports.js';
 
 const familyColumns = {
@@ -78,6 +82,42 @@ export class DrizzleFamiliesRepository extends FamiliesRepository {
       .orderBy(asc(families.createdAt), asc(families.id));
   }
 
+  async addMember(familyId: string, member: NewMember): Promise<MemberRecord> {
+    const [created] = await this.db
+      .insert(members)
+      .values({ ...member, familyId })
+      .returning(memberColumns);
+    return created!;
+  }
+
+  updateMember(
+    familyId: string,
+    memberId: string,
+    patch: MemberPatch,
+    guard: MembersGuard,
+  ): Promise<MemberRecord | null> {
+    return this.db.transaction(async (tx) => {
+      // Bloquea a todos los miembros de la familia: otro cambio simultáneo espera aquí y,
+      // al seguir, ve el estado ya actualizado.
+      const current = await tx
+        .select(memberColumns)
+        .from(members)
+        .where(eq(members.familyId, familyId))
+        .orderBy(asc(members.createdAt))
+        .for('update');
+      if (!current.some((member) => member.id === memberId)) return null;
+
+      guard(current);
+
+      const [updated] = await tx
+        .update(members)
+        .set(definedOnly(patch))
+        .where(and(eq(members.id, memberId), eq(members.familyId, familyId)))
+        .returning(memberColumns);
+      return updated ?? null;
+    });
+  }
+
   private async withMembers(db: DbExecutor, family: FamilyRecord): Promise<FamilyWithMembers> {
     const rows = await db
       .select(memberColumns)
@@ -86,4 +126,11 @@ export class DrizzleFamiliesRepository extends FamiliesRepository {
       .orderBy(asc(members.createdAt));
     return { ...family, members: rows };
   }
+}
+
+/** Quita las claves `undefined`: un campo omitido en el PATCH no se toca. */
+function definedOnly<T extends object>(patch: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
 }

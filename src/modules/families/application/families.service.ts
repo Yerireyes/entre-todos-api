@@ -1,12 +1,30 @@
 import { Injectable } from '@nestjs/common';
 import type {
   CreateFamilyBody,
+  CreateMemberBody,
   Family,
   FamilyMember,
   FamilySummary,
+  UpdateMemberBody,
 } from '../../../contracts/index.js';
-import { compareMembers, FOUNDER_DEFAULTS, memberOfUser } from '../../../domain/index.js';
-import { AccountNotFoundError, FamilyNotFoundError } from './families.errors.js';
+import {
+  canManageFamily,
+  checkMemberChange,
+  compareMembers,
+  DEFAULT_CAPACITY_BY_ROLE,
+  FOUNDER_DEFAULTS,
+  memberOfUser,
+  pickMemberColor,
+  type MemberChangeViolation,
+} from '../../../domain/index.js';
+import {
+  AccountNotFoundError,
+  AdminRequiresAccountError,
+  FamilyNotFoundError,
+  LastAdminError,
+  MemberNotFoundError,
+  NotFamilyAdminError,
+} from './families.errors.js';
 import {
   AccountsReader,
   FamiliesRepository,
@@ -28,7 +46,7 @@ export class FamiliesService {
 
     const family = await this.families.create(
       { ...body, createdByUserId: userId },
-      { userId, displayName, ...FOUNDER_DEFAULTS },
+      { userId, displayName, ...FOUNDER_DEFAULTS, color: pickMemberColor([]) },
     );
     return toFamily(family, userId);
   }
@@ -49,6 +67,62 @@ export class FamiliesService {
     if (!family || !memberOfUser(family.members, userId)) throw new FamilyNotFoundError();
     return toFamily(family, userId);
   }
+
+  /** Da de alta un miembro sin cuenta. Solo para admins. */
+  async addMember(userId: string, familyId: string, body: CreateMemberBody): Promise<FamilyMember> {
+    const family = await this.familyManagedBy(userId, familyId);
+    const usedColors = family.members.filter((m) => m.active).map((m) => m.color);
+
+    const member = await this.families.addMember(familyId, {
+      displayName: body.displayName,
+      role: body.role,
+      capacityPercent: body.capacityPercent ?? DEFAULT_CAPACITY_BY_ROLE[body.role],
+      targetPoints: body.targetPoints,
+      color: body.color ?? pickMemberColor(usedColors),
+    });
+    return toMember(member, userId);
+  }
+
+  /**
+   * Edita un miembro, también para darlo de baja o reactivarlo. Solo para admins, y sin dejar
+   * nunca la familia sin un admin activo con cuenta.
+   */
+  async updateMember(
+    userId: string,
+    familyId: string,
+    memberId: string,
+    body: UpdateMemberBody,
+  ): Promise<FamilyMember> {
+    await this.familyManagedBy(userId, familyId);
+
+    const updated = await this.families.updateMember(familyId, memberId, body, (members) => {
+      // Se repite con los miembros ya bloqueados: entre la primera comprobación y esta, otro
+      // admin pudo quitarle el rol a quien hace el cambio.
+      assertCanManage(memberOfUser(members, userId));
+      const violation = checkMemberChange(members, memberId, body);
+      if (violation) throw violationError(violation);
+    });
+    if (!updated) throw new MemberNotFoundError();
+    return toMember(updated, userId);
+  }
+
+  /** La familia, si el usuario es uno de sus admins. 404 si no es miembro; 403 si no es admin. */
+  private async familyManagedBy(userId: string, familyId: string): Promise<FamilyWithMembers> {
+    const family = await this.families.findWithMembers(familyId);
+    const actor = family && memberOfUser(family.members, userId);
+    if (!family || !actor) throw new FamilyNotFoundError();
+    assertCanManage(actor);
+    return family;
+  }
+}
+
+function assertCanManage(actor: MemberRecord | null): void {
+  if (!actor) throw new FamilyNotFoundError();
+  if (!canManageFamily({ memberId: actor.id, role: actor.role })) throw new NotFamilyAdminError();
+}
+
+function violationError(violation: MemberChangeViolation): Error {
+  return violation === 'last_admin' ? new LastAdminError() : new AdminRequiresAccountError();
 }
 
 function toFamily(family: FamilyWithMembers, userId: string): Family {
