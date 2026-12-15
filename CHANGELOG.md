@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.1.0...v0.2.0) (2026-12-15)
+
+
+### Nuevas funcionalidades
+
+* **families:** alta, edición y baja de miembros [API-FAM-0007] ([#9](https://github.com/Yerireyes/entre-todos-api/issues/9)) ([6544df0](https://github.com/Yerireyes/entre-todos-api/commit/6544df0eb14c0c6610b32d48a1e496d18088ee5b))
+
 ## 0.1.0 (2026-12-15)
 
 
