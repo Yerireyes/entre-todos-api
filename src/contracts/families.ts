@@ -146,6 +146,35 @@ export const setMemberPinSchema = z.object({
   pin: z.string().regex(/^\d{4,6}$/, 'El PIN debe tener de 4 a 6 dígitos'),
 });
 
-export const acceptInviteSchema = z.object({
-  token: z.string().min(20),
-});
+/**
+ * Invitación recién creada. El `token` solo se entrega aquí, una vez: la API guarda su hash.
+ * El cliente lo comparte como enlace; conviene ponerlo en el fragmento (`/invitacion#<token>`)
+ * para que no viaje al servidor ni quede en logs.
+ */
+export const memberInviteSchema = z
+  .object({
+    memberId: idSchema,
+    token: z.string(),
+    expiresAt: z.iso.datetime(),
+  })
+  .meta({ id: 'MemberInvite' });
+export type MemberInvite = z.infer<typeof memberInviteSchema>;
+
+/** Token de una invitación, para verla o aceptarla. Va en el cuerpo, nunca en la URL. */
+export const inviteTokenBodySchema = z
+  .object({
+    token: z.string().trim().min(20, 'Invitación inválida').max(100, 'Invitación inválida'),
+  })
+  .meta({ id: 'InviteTokenBody' });
+export type InviteTokenBody = z.output<typeof inviteTokenBodySchema>;
+
+/** Lo que ve quien recibe una invitación antes de aceptarla. */
+export const invitePreviewSchema = z
+  .object({
+    familyName: z.string(),
+    /** Perfil que va a reclamar, con su historial. */
+    memberDisplayName: z.string(),
+    expiresAt: z.iso.datetime(),
+  })
+  .meta({ id: 'InvitePreview' });
+export type InvitePreview = z.infer<typeof invitePreviewSchema>;

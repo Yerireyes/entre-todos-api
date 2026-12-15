@@ -112,3 +112,61 @@ export abstract class AccountsReader {
   /** Nombre de la cuenta, o `null` si ya no existe. */
   abstract findName(userId: string): Promise<string | null>;
 }
+
+// ─── Invitaciones ────────────────────────────────────────────────────────────
+
+export interface NewInvite {
+  memberId: string;
+  /** SHA-256 del token: el token en claro nunca se guarda. */
+  tokenHash: string;
+  expiresAt: Date;
+  createdByMemberId: string;
+}
+
+export interface InviteRecord {
+  id: string;
+  expiresAt: Date;
+  acceptedAt: Date | null;
+  familyId: string;
+  familyName: string;
+  member: {
+    id: string;
+    userId: string | null;
+    active: boolean;
+    displayName: string;
+  };
+}
+
+/** Estado de una invitación en el momento de aceptarla, con las filas ya bloqueadas. */
+export interface InviteAcceptanceState extends InviteRecord {
+  /** La cuenta que acepta ya tiene un miembro (activo o no) en esa familia. */
+  userAlreadyInFamily: boolean;
+}
+
+/** Comprobación que se ejecuta con el estado bloqueado. Lanza un error para cancelar. */
+export type InviteAcceptanceGuard = (state: InviteAcceptanceState) => void;
+
+/** La BD rechazó enlazar la cuenta: ya tiene un miembro en esa familia. */
+export class UserAlreadyInFamilyError extends Error {
+  constructor() {
+    super('La cuenta ya tiene un miembro en esa familia');
+  }
+}
+
+export abstract class InvitesRepository {
+  /** Guarda la invitación y anula las pendientes del mismo miembro: solo vale la última. */
+  abstract replacePending(invite: NewInvite): Promise<void>;
+  abstract findByTokenHash(tokenHash: string): Promise<InviteRecord | null>;
+  /**
+   * Acepta la invitación de forma atómica: bloquea la invitación y su miembro, ejecuta `guard`
+   * con el estado actual y enlaza la cuenta al miembro. Devuelve `null` si la invitación ya no
+   * existe (p. ej. la reemplazó otra más reciente).
+   * @throws UserAlreadyInFamilyError si la BD detecta que la cuenta ya está en la familia.
+   */
+  abstract accept(
+    inviteId: string,
+    userId: string,
+    now: Date,
+    guard: InviteAcceptanceGuard,
+  ): Promise<{ familyId: string } | null>;
+}

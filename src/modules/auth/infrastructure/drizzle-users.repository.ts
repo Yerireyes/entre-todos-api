@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../../../infrastructure/database/client.js';
 import { DATABASE } from '../../../infrastructure/database/database.module.js';
+import { isUniqueViolation } from '../../../infrastructure/database/errors.js';
 import { users } from '../../../infrastructure/database/schema.js';
 import {
   EmailAlreadyRegisteredError,
@@ -9,8 +10,6 @@ import {
   type NewUser,
   type UserRecord,
 } from '../application/ports.js';
-
-const UNIQUE_VIOLATION = '23505';
 
 const columns = {
   id: users.id,
@@ -50,13 +49,4 @@ export class DrizzleUsersRepository extends UsersRepository {
       throw error;
     }
   }
-}
-
-/** Drizzle envuelve el error de postgres.js; el código SQLSTATE está en `cause`. */
-function isUniqueViolation(error: unknown): boolean {
-  const candidates = [error, (error as { cause?: unknown } | null)?.cause];
-  return candidates.some(
-    (e) =>
-      typeof e === 'object' && e !== null && (e as { code?: unknown }).code === UNIQUE_VIOLATION,
-  );
 }

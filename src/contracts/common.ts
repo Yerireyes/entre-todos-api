@@ -31,6 +31,12 @@ export const API_ERROR_CODES = [
   'admin_requires_account',
   'last_admin',
   'account_not_found',
+  'member_has_account',
+  'member_inactive',
+  'invite_not_found',
+  'invite_expired',
+  'invite_already_used',
+  'already_member',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

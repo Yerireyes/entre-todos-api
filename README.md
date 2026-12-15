@@ -119,6 +119,6 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [ ] Login con Google · verificación de correo · recuperar contraseña · límite de intentos
 - [x] Familias: crear una familia con el catálogo base y ver sus miembros
 - [x] Miembros: altas sin cuenta, edición y bajas, con al menos un admin siempre
-- [ ] Invitaciones para que un miembro reclame su perfil con su cuenta
+- [x] Invitaciones para que un miembro reclame su perfil con su cuenta, sin perder su historial
 - [ ] Catálogo de tareas y registro de tareas (propias y de otros)
 - [ ] Notificaciones push · Row-Level Security

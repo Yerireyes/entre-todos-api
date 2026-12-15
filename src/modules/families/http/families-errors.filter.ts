@@ -10,6 +10,12 @@ const STATUS_BY_CODE: Partial<Record<ApiErrorCode, number>> = {
   admin_requires_account: HttpStatus.CONFLICT,
   last_admin: HttpStatus.CONFLICT,
   account_not_found: HttpStatus.UNAUTHORIZED,
+  member_has_account: HttpStatus.CONFLICT,
+  member_inactive: HttpStatus.CONFLICT,
+  invite_not_found: HttpStatus.NOT_FOUND,
+  invite_expired: HttpStatus.GONE,
+  invite_already_used: HttpStatus.CONFLICT,
+  already_member: HttpStatus.CONFLICT,
 };
 
 /** Traduce los errores de negocio de familias a respuestas HTTP con su `code`. */
