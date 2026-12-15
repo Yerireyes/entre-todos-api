@@ -7,6 +7,7 @@ import { LoggingModule } from './infrastructure/logging/logging.module.js';
 import { QueueModule } from './infrastructure/queue/queue.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { FamiliesModule } from './modules/families/families.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { PeriodsModule } from './modules/periods/periods.module.js';
 
@@ -20,8 +21,9 @@ import { PeriodsModule } from './modules/periods/periods.module.js';
     AuthModule,
     HealthModule,
     CatalogModule,
+    FamiliesModule,
     PeriodsModule,
-    // Próximos: FamiliesModule, MembersModule, TasksModule, TaskLogsModule, PenaltiesModule
+    // Próximos: MembersModule, TasksModule, TaskLogsModule, PenaltiesModule
   ],
   providers: [
     // Valida cada parámetro con el esquema declarado en su decorador: @Body({ schema }).
