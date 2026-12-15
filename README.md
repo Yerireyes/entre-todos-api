@@ -99,8 +99,13 @@ pnpm dev             # API :3000 + worker, recargando al guardar
 | `pnpm build` / `typecheck` / `test` / `lint` | Calidad del código                                                      |
 | `pnpm test:e2e`                              | Tests de punta a punta contra Postgres y Redis (`pnpm infra:up` antes)  |
 | `pnpm openapi:export`                        | Actualiza `openapi.json` (hazlo y commitéalo al cambiar la API)         |
+| `pnpm openapi:check`                         | Falla si `openapi.json` no está al día (lo usa la CI)                   |
 | `pnpm db:generate`                           | Crea una migración a partir de cambios en el esquema                    |
 | `pnpm db:migrate` / `db:seed` / `db:studio`  | Aplicar migraciones, cargar datos de ejemplo, explorar la base de datos |
+
+## Contribuir y versiones
+
+Ramas por historia, PRs con squash y versiones automáticas con release-please: ver [CONTRIBUTING.md](CONTRIBUTING.md). Cada [release](https://github.com/Yerireyes/entre-todos-api/releases) adjunta su `openapi.json`.
 
 ## Hoja de ruta
 
@@ -109,6 +114,7 @@ pnpm dev             # API :3000 + worker, recargando al guardar
 - [x] Dominio: metas por capacidad, periodos por zona horaria, reglas de penitencia y permisos
 - [x] Worker: cierre de periodos y asignación de penitencias (idempotente)
 - [x] Contrato OpenAPI para los clientes
+- [x] Versionado semántico automático y contrato adjunto a cada release
 - [x] Autenticación con correo y contraseña: argon2id, JWT de 15 min y refresh tokens rotativos
 - [ ] Login con Google · verificación de correo · recuperar contraseña · límite de intentos
 - [ ] Familias, miembros e invitaciones
