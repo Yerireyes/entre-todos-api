@@ -65,6 +65,19 @@ describe('auth (e2e)', () => {
         .toSorted(),
     ).toEqual(['email', 'name', 'password']);
 
+    // El nombre de la cuenta pasa a ser el del fundador: mismas reglas que un miembro (2 a 40).
+    for (const name of ['A', 'a'.repeat(41)]) {
+      const badName = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register',
+        payload: { email: uniqueEmail('nombre'), name, password: randomUUID() },
+      });
+      expect(badName.statusCode).toBe(400);
+      expect(json<{ issues: Array<{ path: string }> }>(badName).issues.map((i) => i.path)).toEqual([
+        'name',
+      ]);
+    }
+
     const { email } = await register();
     const duplicated = await register(email.toUpperCase());
     expect(duplicated.res.statusCode).toBe(409);

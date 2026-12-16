@@ -1,6 +1,6 @@
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../domain/index.js';
 import { z } from 'zod';
-import { idSchema } from './common.js';
+import { displayNameSchema, idSchema } from './common.js';
 
 /** Correo normalizado: sin espacios y en minúsculas (la BD además lo indexa con lower()). */
 export const emailSchema = z
@@ -11,7 +11,7 @@ export const emailSchema = z
 
 export const registerBodySchema = z.object({
   email: emailSchema,
-  name: z.string().trim().min(1, 'Escribe tu nombre').max(80),
+  name: displayNameSchema,
   password: z
     .string()
     .min(PASSWORD_MIN_LENGTH, `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`)

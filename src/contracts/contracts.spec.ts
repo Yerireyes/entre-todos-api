@@ -7,9 +7,17 @@ import {
   createTaskLogSchema,
   decodePageCursor,
   encodePageCursor,
+  registerBodySchema,
   updateMemberSchema,
   updateTaskSchema,
 } from './index.js';
+
+/** Cuerpo de registro válido salvo, quizá, el nombre. */
+const registerBody = (name: string) => ({
+  email: 'ana@example.com',
+  name,
+  password: crypto.randomUUID(),
+});
 
 describe('contratos', () => {
   it('aplica valores por defecto al crear una familia', () => {
@@ -49,6 +57,13 @@ describe('contratos', () => {
     expect(createMemberSchema.safeParse({ displayName: ' A ' }).success).toBe(false);
     expect(updateMemberSchema.safeParse({ displayName: 'A' }).success).toBe(false);
     expect(createMemberSchema.parse({ displayName: ' Bo ' }).displayName).toBe('Bo');
+  });
+
+  it('el nombre de una cuenta sigue las mismas reglas que el de un miembro (2 a 40)', () => {
+    expect(registerBodySchema.safeParse(registerBody(' A ')).success).toBe(false);
+    expect(registerBodySchema.safeParse(registerBody('a'.repeat(41))).success).toBe(false);
+    expect(registerBodySchema.parse(registerBody(' Bo ')).name).toBe('Bo');
+    expect(registerBodySchema.safeParse(registerBody('a'.repeat(40))).success).toBe(true);
   });
 
   it('el cursor de página ida y vuelta, y rechaza los que no emitió la API', () => {

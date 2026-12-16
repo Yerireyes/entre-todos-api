@@ -7,6 +7,13 @@ export const timezoneSchema = z.string().refine(isValidTimeZone, {
   message: 'Zona horaria inválida (usa un nombre IANA, p. ej. America/Lima)',
 });
 
+/** Nombre de una persona: el de un miembro y el de una cuenta (que pasa a ser el del fundador). */
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'El nombre debe tener al menos 2 caracteres')
+  .max(40, 'El nombre no puede pasar de 40 caracteres');
+
 export const hexColorSchema = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, 'Color hexadecimal, p. ej. #2a9d8f');
