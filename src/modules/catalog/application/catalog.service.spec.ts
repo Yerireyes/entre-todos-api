@@ -128,7 +128,7 @@ describe('CatalogService', () => {
       catalog.addTask(familyId, { name: 'Bañar al perro' });
 
       await expect(
-        service.createTask(userId, familyId, { ...newTask, name: 'LAVAR EL AUTO' }),
+        service.createTask(userId, familyId, { ...newTask, name: 'BAÑAR AL PERRO' }),
       ).rejects.toBeInstanceOf(TaskNameTakenError);
     });
   });
