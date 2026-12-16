@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createFamilySchema, createPenaltyRuleSchema, createTaskLogSchema } from './index.js';
+import {
+  createFamilySchema,
+  createPenaltyRuleSchema,
+  createTaskLogSchema,
+  updateTaskSchema,
+} from './index.js';
 
 describe('contratos', () => {
   it('aplica valores por defecto al crear una familia', () => {
@@ -28,5 +33,10 @@ describe('contratos', () => {
       doneAt: tomorrow,
     });
     expect(result.success).toBe(false);
+  });
+
+  it('editar una tarea no rellena los campos que no se envían', () => {
+    expect(updateTaskSchema.parse({ active: false })).toEqual({ active: false });
+    expect(updateTaskSchema.safeParse({}).success).toBe(false);
   });
 });

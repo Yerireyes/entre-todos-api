@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   familySchema,
@@ -14,7 +14,6 @@ import {
 } from '../../../infrastructure/http/api-error-response.js';
 import { CurrentUser, Public, type AuthContext } from '../../auth/http/auth.decorators.js';
 import { InvitesService } from '../application/invites.service.js';
-import { FamiliesErrorsFilter } from './families-errors.filter.js';
 
 /**
  * Lado de quien recibe una invitación. El token va en el cuerpo, no en la URL, para que no
@@ -22,7 +21,6 @@ import { FamiliesErrorsFilter } from './families-errors.filter.js';
  */
 @ApiTags('invites')
 @Controller('invites')
-@UseFilters(FamiliesErrorsFilter)
 export class InvitesController {
   constructor(private readonly invites: InvitesService) {}
 

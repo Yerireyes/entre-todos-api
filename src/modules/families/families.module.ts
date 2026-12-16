@@ -3,7 +3,6 @@ import { Clock, SystemClock } from '../../infrastructure/time/clock.js';
 import { FamiliesService } from './application/families.service.js';
 import { InvitesService } from './application/invites.service.js';
 import { AccountsReader, FamiliesRepository, InvitesRepository } from './application/ports.js';
-import { FamiliesErrorsFilter } from './http/families-errors.filter.js';
 import { FamiliesController } from './http/families.controller.js';
 import { InvitesController } from './http/invites.controller.js';
 import { MembersController } from './http/members.controller.js';
@@ -21,7 +20,6 @@ import { DrizzleInvitesRepository } from './infrastructure/drizzle-invites.repos
     { provide: Clock, useClass: SystemClock },
     FamiliesService,
     InvitesService,
-    FamiliesErrorsFilter,
   ],
 })
 export class FamiliesModule {}

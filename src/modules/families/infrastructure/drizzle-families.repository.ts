@@ -3,6 +3,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { insertDefaultCatalog } from '../../../infrastructure/database/catalog.js';
 import type { Database, DbExecutor } from '../../../infrastructure/database/client.js';
 import { DATABASE } from '../../../infrastructure/database/database.module.js';
+import { definedOnly } from '../../../infrastructure/database/patch.js';
 import { families, members } from '../../../infrastructure/database/schema.js';
 import {
   FamiliesRepository,
@@ -126,11 +127,4 @@ export class DrizzleFamiliesRepository extends FamiliesRepository {
       .orderBy(asc(members.createdAt));
     return { ...family, members: rows };
   }
-}
-
-/** Quita las claves `undefined`: un campo omitido en el PATCH no se toca. */
-function definedOnly<T extends object>(patch: T): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(patch).filter(([, value]) => value !== undefined),
-  ) as Partial<T>;
 }
