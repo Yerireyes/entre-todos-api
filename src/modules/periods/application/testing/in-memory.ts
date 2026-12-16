@@ -3,7 +3,7 @@
  * Esta carpeta no entra en el build (tsconfig.build.json la excluye).
  */
 import { randomUUID } from 'node:crypto';
-import type { TaskLogCursor } from '../../../../contracts/index.js';
+import type { PageCursor } from '../../../../contracts/index.js';
 import type { PeriodBounds } from '../../../../domain/index.js';
 import { Clock } from '../../../../infrastructure/time/clock.js';
 import {
@@ -71,7 +71,7 @@ export class InMemoryTaskLogs extends TaskLogsRepository {
     return publicLog(stored);
   }
 
-  async list(familyId: string, filter: TaskLogFilter, after: TaskLogCursor | null, limit: number) {
+  async list(familyId: string, filter: TaskLogFilter, after: PageCursor | null, limit: number) {
     return this.logs
       .filter(
         (log) =>
@@ -79,8 +79,8 @@ export class InMemoryTaskLogs extends TaskLogsRepository {
           (!filter.status || log.status === filter.status) &&
           (!filter.doneByMemberId || log.doneByMemberId === filter.doneByMemberId),
       )
-      .toSorted((a, b) => compareDesc(a, b))
-      .filter((log) => !after || compareDesc(log, after) > 0)
+      .toSorted((a, b) => compareDesc(position(a), position(b)))
+      .filter((log) => !after || compareDesc(position(log), after) > 0)
       .slice(0, limit)
       .map(publicLog);
   }
@@ -104,10 +104,12 @@ export class InMemoryPeriodPoints extends PeriodPointsReader {
   }
 }
 
-/** Orden del historial: `doneAt` y luego `id`, de mayor a menor. */
-function compareDesc(a: TaskLogCursor, b: TaskLogCursor): number {
+const position = (log: TaskLogRecord): PageCursor => ({ at: log.doneAt, id: log.id });
+
+/** Orden del historial: `at` y luego `id`, de mayor a menor (como Postgres). */
+function compareDesc(a: PageCursor, b: PageCursor): number {
   const byId = a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
-  return b.doneAt.getTime() - a.doneAt.getTime() || byId;
+  return b.at.getTime() - a.at.getTime() || byId;
 }
 
 function publicLog(log: StoredLog): TaskLogRecord {

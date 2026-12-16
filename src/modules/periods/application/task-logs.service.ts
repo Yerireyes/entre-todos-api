@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { toCursorPage } from '../../../application/pagination.js';
 import {
-  decodeTaskLogCursor,
-  encodeTaskLogCursor,
+  decodePageCursor,
   type CreateTaskLogBody,
   type ListTaskLogsQuery,
   type ReviewTaskLogBody,
@@ -68,7 +68,7 @@ export class TaskLogsService {
   /** Historial de la familia, visible para cualquier miembro. */
   async list(userId: string, familyId: string, query: ListTaskLogsQuery): Promise<TaskLogPage> {
     await requireFamilyContext(this.families, userId, familyId);
-    const after = query.cursor ? decodeTaskLogCursor(query.cursor) : null;
+    const after = query.cursor ? decodePageCursor(query.cursor) : null;
     // Uno de más para saber si hay otra página sin contar el total.
     const rows = await this.logs.list(
       familyId,
@@ -76,15 +76,7 @@ export class TaskLogsService {
       after,
       query.limit + 1,
     );
-    const items = rows.slice(0, query.limit);
-    const last = items.at(-1);
-    return {
-      items: items.map(toTaskLog),
-      nextCursor:
-        rows.length > query.limit && last
-          ? encodeTaskLogCursor({ doneAt: last.doneAt, id: last.id })
-          : null,
-    };
+    return toCursorPage(rows, query.limit, (log) => log.doneAt, toTaskLog);
   }
 
   /** Aprueba o rechaza un registro pendiente de otro miembro. */
