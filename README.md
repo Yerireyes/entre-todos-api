@@ -117,7 +117,8 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Contrato OpenAPI para los clientes
 - [x] Versionado semántico automático y contrato adjunto a cada release
 - [x] Autenticación con correo y contraseña: argon2id, JWT de 15 min y refresh tokens rotativos
-- [ ] Login con Google · verificación de correo · recuperar contraseña · límite de intentos
+- [x] Límite de intentos: logins fallidos por correo e IP y por IP, y registros por IP (429 con `Retry-After`)
+- [ ] Login con Google · verificación de correo · recuperar contraseña
 - [x] Familias: crear una familia con el catálogo base y ver sus miembros
 - [x] Miembros: altas sin cuenta, edición y bajas, con al menos un admin siempre
 - [x] Invitaciones para que un miembro reclame su perfil con su cuenta, sin perder su historial

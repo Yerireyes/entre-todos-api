@@ -117,6 +117,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "`too_many_attempts`: demasiados registros desde esta IP; `Retry-After` dice los segundos a esperar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "summary": "Crear una cuenta con correo y contraseña",
@@ -228,6 +238,16 @@
           },
           "401": {
             "description": "Correo o contraseña incorrectos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_attempts`: demasiados fallos seguidos; `Retry-After` dice los segundos a esperar",
             "content": {
               "application/json": {
                 "schema": {
@@ -2442,7 +2462,8 @@
               "penalty_assignment_not_found",
               "cannot_resolve_penalty",
               "penalty_already_resolved",
-              "cannot_adjust_points"
+              "cannot_adjust_points",
+              "too_many_attempts"
             ]
           },
           "message": {

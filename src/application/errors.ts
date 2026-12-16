@@ -7,6 +7,8 @@ import type { ApiErrorCode } from '../contracts/index.js';
 /** Base de los errores de negocio: su `code` es estable y viaja en la respuesta. */
 export abstract class BusinessError extends Error {
   abstract readonly code: ApiErrorCode;
+  /** Si se indica, la respuesta lleva la cabecera Retry-After con estos segundos. */
+  readonly retryAfterSeconds?: number;
 }
 
 /**

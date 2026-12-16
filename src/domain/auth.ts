@@ -53,3 +53,40 @@ export function classifyRefreshAttempt(
   if (session.expiresAt.getTime() <= now.getTime()) return 'expired';
   return 'valid';
 }
+
+/** Como mucho `max` intentos en una ventana de `windowMs` que empieza con el primero. */
+export interface AttemptLimit {
+  readonly max: number;
+  readonly windowMs: number;
+}
+
+export const ATTEMPT_LIMITS = {
+  /**
+   * Fallos de login con un mismo correo desde una misma IP. Se cuenta por correo e IP, y no solo
+   * por correo, para que nadie pueda bloquear desde fuera la cuenta de otra persona.
+   */
+  loginFailuresPerAccountAndIp: { max: 5, windowMs: 15 * 60_000 },
+  /** Fallos de login desde una IP con cualquier correo: frena a quien prueba muchos correos. */
+  loginFailuresPerIp: { max: 50, windowMs: 15 * 60_000 },
+  /** Registros desde una IP, salgan bien o no: frena la creación de cuentas en masa. */
+  registrationsPerIp: { max: 10, windowMs: 60 * 60_000 },
+} as const satisfies Record<string, AttemptLimit>;
+
+/** Estado de un contador: intentos ya hechos en la ventana vigente y cuánto falta para que acabe. */
+export interface AttemptWindow {
+  count: number;
+  resetInMs: number;
+}
+
+/**
+ * Segundos que hay que esperar antes de un intento nuevo, o `null` si se puede intentar ya. Si
+ * varios contadores llegaron a su límite, hay que esperar a que acabe la última de sus ventanas.
+ */
+export function attemptRetryAfterSeconds(
+  checks: ReadonlyArray<{ window: AttemptWindow; limit: AttemptLimit }>,
+): number | null {
+  const exhausted = checks.filter(({ window, limit }) => window.count >= limit.max);
+  if (exhausted.length === 0) return null;
+  const waitMs = Math.max(...exhausted.map(({ window }) => window.resetInMs));
+  return Math.max(1, Math.ceil(waitMs / 1000));
+}

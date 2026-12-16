@@ -61,6 +61,10 @@ export class AuthController {
   @ApiCreatedResponse({ standardSchema: authResponseSchema })
   @ApiValidationErrorResponse()
   @ApiErrorResponse(409, 'Ya existe una cuenta con ese correo')
+  @ApiErrorResponse(
+    429,
+    '`too_many_attempts`: demasiados registros desde esta IP; `Retry-After` dice los segundos a esperar',
+  )
   async register(
     @Body({ schema: registerBodySchema }) body: RegisterBody,
     @Req() request: FastifyRequest,
@@ -76,6 +80,10 @@ export class AuthController {
   @ApiOkResponse({ standardSchema: authResponseSchema })
   @ApiValidationErrorResponse()
   @ApiErrorResponse(401, 'Correo o contraseña incorrectos')
+  @ApiErrorResponse(
+    429,
+    '`too_many_attempts`: demasiados fallos seguidos; `Retry-After` dice los segundos a esperar',
+  )
   async login(
     @Body({ schema: loginBodySchema }) body: LoginBody,
     @Req() request: FastifyRequest,
