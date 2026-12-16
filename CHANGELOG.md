@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.8.1...v0.9.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **auth:** límite de intentos de login y de registro [API-AUT-0016] ([#26](https://github.com/Yerireyes/entre-todos-api/issues/26)) ([696e9ff](https://github.com/Yerireyes/entre-todos-api/commit/696e9ff42e2ea4d203fb75808d2364461271dc2f))
+
 ## [0.8.1](https://github.com/Yerireyes/entre-todos-api/compare/v0.8.0...v0.8.1) (2026-12-16)
 
 
