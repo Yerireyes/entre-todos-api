@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.3.0...v0.4.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **catalog:** ver y editar el catálogo de la familia [API-CAT-0009] ([#13](https://github.com/Yerireyes/entre-todos-api/issues/13)) ([dc79c98](https://github.com/Yerireyes/entre-todos-api/commit/dc79c98ae84fa079e18816013e8c0cec31f4980a))
+
 ## [0.3.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.2.0...v0.3.0) (2026-12-15)
 
 
