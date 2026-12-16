@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.6.0...v0.7.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **periods:** historial de periodos cerrados [API-PER-0013] ([#20](https://github.com/Yerireyes/entre-todos-api/issues/20)) ([893a606](https://github.com/Yerireyes/entre-todos-api/commit/893a6064a0593cba69a59112aa6bd19134f9a796))
+
 ## [0.6.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.5.0...v0.6.0) (2026-12-16)
 
 
