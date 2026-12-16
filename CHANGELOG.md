@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/Yerireyes/entre-todos-api/compare/v0.12.0...v0.12.1) (2026-12-16)
+
+
+### Correcciones
+
+* **deploy:** dockerfile compatible con el constructor de railway [API-DEP-0021] ([#35](https://github.com/Yerireyes/entre-todos-api/issues/35)) ([9bedcb4](https://github.com/Yerireyes/entre-todos-api/commit/9bedcb4adb351e01ea5c4e7503cd3ecd3ee267a1))
+
 ## [0.12.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.11.0...v0.12.0) (2026-12-16)
 
 
