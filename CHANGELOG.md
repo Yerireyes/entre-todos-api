@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.7.0...v0.8.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **periods:** ajustes de puntos por un admin [API-PER-0014] ([#22](https://github.com/Yerireyes/entre-todos-api/issues/22)) ([456114a](https://github.com/Yerireyes/entre-todos-api/commit/456114a5e8b27ad995a92b84b856db0aef948c3a))
+
 ## [0.7.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.6.0...v0.7.0) (2026-12-16)
 
 
