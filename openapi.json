@@ -2407,7 +2407,7 @@
   "info": {
     "title": "Entre Todos API",
     "description": "Reparto justo de las tareas del hogar: familias, tareas, puntos y penitencias.",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "contact": {}
   },
   "tags": [],

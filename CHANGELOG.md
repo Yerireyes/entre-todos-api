@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.9.0...v0.10.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **auth:** limpieza diaria de sesiones vencidas [API-AUT-0017] ([#28](https://github.com/Yerireyes/entre-todos-api/issues/28)) ([ec0976e](https://github.com/Yerireyes/entre-todos-api/commit/ec0976e4f8f6b35711fb9237fbd7fd0b94a238a8))
+
 ## [0.9.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.8.1...v0.9.0) (2026-12-16)
 
 
