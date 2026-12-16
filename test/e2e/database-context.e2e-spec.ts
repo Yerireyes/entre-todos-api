@@ -4,11 +4,19 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { sql } from 'drizzle-orm';
 import { defer, lastValueFrom } from 'rxjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { API_DB_ROLE, type Database } from '../../src/infrastructure/database/client.js';
+import {
+  API_DB_ROLE,
+  SYSTEM_DB_ROLE,
+  type Database,
+} from '../../src/infrastructure/database/client.js';
 import { DatabaseContextInterceptor } from '../../src/infrastructure/database/database-context.interceptor.js';
 import { DATABASE } from '../../src/infrastructure/database/database.module.js';
-import { asSystem, runWithUserContext } from '../../src/infrastructure/database/request-context.js';
-import { createTestApp } from './app.js';
+import {
+  asSystem,
+  assertRestrictedConnection,
+  runWithUserContext,
+} from '../../src/infrastructure/database/request-context.js';
+import { createTestApp, ownerDb } from './app.js';
 
 let app: NestFastifyApplication;
 let db: Database;
@@ -74,7 +82,7 @@ describe('contexto de base de datos (e2e)', () => {
     expect(row.userId).toBeNull();
   });
 
-  it('asSystem trabaja como dueño de las tablas y después vuelve al rol de la API', async () => {
+  it('asSystem trabaja con el rol de sistema y después vuelve al rol de la API', async () => {
     const userId = randomUUID();
     const seen = await runWithUserContext(db, userId, async () => {
       const inside = await asSystem(db, () => whoAmI());
@@ -82,7 +90,7 @@ describe('contexto de base de datos (e2e)', () => {
       return { inside, after };
     });
 
-    expect(seen.inside.role).not.toBe(API_DB_ROLE);
+    expect(seen.inside.role).toBe(SYSTEM_DB_ROLE);
     expect(seen.after).toMatchObject({ role: API_DB_ROLE, userId });
     expect(seen.after.txid).toBe(seen.inside.txid);
   });
@@ -97,5 +105,15 @@ describe('contexto de base de datos (e2e)', () => {
       return whoAmI();
     });
     expect(after.role).toBe(API_DB_ROLE);
+  });
+
+  it('la API se conecta con un usuario que no se salta Row-Level Security', async () => {
+    await expect(assertRestrictedConnection(db)).resolves.toBeUndefined();
+  });
+
+  it('con el dueño de las tablas (o un superusuario) la API no arrancaría', async () => {
+    await expect(assertRestrictedConnection(ownerDb())).rejects.toThrow(
+      'que se salta Row-Level Security',
+    );
   });
 });

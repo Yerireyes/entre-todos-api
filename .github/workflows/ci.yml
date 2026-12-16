@@ -51,6 +51,7 @@ jobs:
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       DATABASE_URL: postgres://entretodos:entretodos@localhost:5432/entretodos
+      API_DATABASE_URL: postgres://entre_todos_app:entre_todos_app@localhost:5432/entretodos
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: secreto-solo-para-la-ci-de-al-menos-32-caracteres
     steps:
