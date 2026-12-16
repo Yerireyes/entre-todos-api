@@ -124,4 +124,5 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Catálogo de cada familia: ver, crear tareas propias, editar puntos y desactivar
 - [x] Registro de tareas (propias y de otros), aprobación de las de niños y progreso del periodo
 - [x] Penitencias asignadas: verlas y darlas por cumplidas o perdonarlas
+- [x] Historial de periodos cerrados: metas, puntos y penitencias de cada miembro
 - [ ] Notificaciones push · Row-Level Security

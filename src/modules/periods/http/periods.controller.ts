@@ -1,8 +1,20 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { idSchema, periodProgressSchema, type PeriodProgress } from '../../../contracts/index.js';
-import { ApiErrorResponse } from '../../../infrastructure/http/api-error-response.js';
+import {
+  closedPeriodPageSchema,
+  idSchema,
+  listClosedPeriodsQuerySchema,
+  periodProgressSchema,
+  type ClosedPeriodPage,
+  type ListClosedPeriodsQuery,
+  type PeriodProgress,
+} from '../../../contracts/index.js';
+import {
+  ApiErrorResponse,
+  ApiValidationErrorResponse,
+} from '../../../infrastructure/http/api-error-response.js';
 import { CurrentUser, type AuthContext } from '../../auth/http/auth.decorators.js';
+import { ClosedPeriodsService } from '../application/closed-periods.service.js';
 import { PeriodProgressService } from '../application/period-progress.service.js';
 
 /** Periodos de una familia vistos desde la API. El cierre lo hace el worker. */
@@ -11,7 +23,29 @@ import { PeriodProgressService } from '../application/period-progress.service.js
 @ApiErrorResponse(401, 'Falta el access token o venció')
 @Controller('families/:familyId/periods')
 export class PeriodsController {
-  constructor(private readonly progress: PeriodProgressService) {}
+  constructor(
+    private readonly progress: PeriodProgressService,
+    private readonly closed: ClosedPeriodsService,
+  ) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Historial de periodos cerrados',
+    description:
+      'Del más reciente al más antiguo, paginado por cursor (`nextCursor`). Cada periodo trae ' +
+      'la meta, los puntos y si cumplió cada miembro evaluado, con las penitencias que le ' +
+      'asignó ese cierre. El periodo en curso no aparece: está en `periods/current`.',
+  })
+  @ApiOkResponse({ standardSchema: closedPeriodPageSchema })
+  @ApiValidationErrorResponse()
+  @ApiErrorResponse(404, '`family_not_found`: la familia no existe o no eres miembro')
+  list(
+    @CurrentUser() auth: AuthContext,
+    @Param('familyId', { schema: idSchema }) familyId: string,
+    @Query({ schema: listClosedPeriodsQuerySchema }) query: ListClosedPeriodsQuery,
+  ): Promise<ClosedPeriodPage> {
+    return this.closed.list(auth.userId, familyId, query);
+  }
 
   @Get('current')
   @ApiOperation({

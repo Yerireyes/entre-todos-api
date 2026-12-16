@@ -1,5 +1,6 @@
+import { PENALTY_ASSIGNMENT_STATUSES } from '../domain/index.js';
 import { z } from 'zod';
-import { idSchema } from './common.js';
+import { cursorPageQuerySchema, idSchema } from './common.js';
 
 export const memberProgressSchema = z
   .object({
@@ -27,3 +28,48 @@ export const periodProgressSchema = z
   })
   .meta({ id: 'PeriodProgress' });
 export type PeriodProgress = z.infer<typeof periodProgressSchema>;
+
+// ─── Historial de periodos cerrados ──────────────────────────────────────────
+
+export const memberPeriodResultSchema = z
+  .object({
+    memberId: idSchema,
+    targetPoints: z.int(),
+    earnedPoints: z.int(),
+    met: z.boolean(),
+    /** Penitencias que le asignó este cierre, con su estado actual. */
+    penalties: z.array(
+      z.object({
+        /** El `id` de la penitencia asignada (ver `penalty-assignments`). */
+        id: idSchema,
+        name: z.string(),
+        status: z.enum(PENALTY_ASSIGNMENT_STATUSES),
+      }),
+    ),
+  })
+  .meta({ id: 'MemberPeriodResult' });
+export type MemberPeriodResult = z.infer<typeof memberPeriodResultSchema>;
+
+/** Un periodo ya cerrado por el worker, con el resultado de cada miembro evaluado. */
+export const closedPeriodSchema = z
+  .object({
+    start: z.iso.datetime(),
+    end: z.iso.datetime(),
+    /** En el orden de la familia (admins, adultos y niños). Incluye a quien ya se dio de baja. */
+    members: z.array(memberPeriodResultSchema),
+  })
+  .meta({ id: 'ClosedPeriod' });
+export type ClosedPeriod = z.infer<typeof closedPeriodSchema>;
+
+/** Del periodo más reciente al más antiguo. */
+export const listClosedPeriodsQuerySchema = cursorPageQuerySchema;
+export type ListClosedPeriodsQuery = z.output<typeof listClosedPeriodsQuerySchema>;
+
+export const closedPeriodPageSchema = z
+  .object({
+    items: z.array(closedPeriodSchema),
+    /** Para pedir la página siguiente; `null` si no hay más. */
+    nextCursor: z.string().nullable(),
+  })
+  .meta({ id: 'ClosedPeriodPage' });
+export type ClosedPeriodPage = z.infer<typeof closedPeriodPageSchema>;
