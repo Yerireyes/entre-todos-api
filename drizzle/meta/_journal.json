@@ -29,6 +29,13 @@
       "when": 1797385149205,
       "tag": "0003_historial_de_ajustes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797441263075,
+      "tag": "0004_sesiones_por_vencimiento",
+      "breakpoints": true
     }
   ]
 }

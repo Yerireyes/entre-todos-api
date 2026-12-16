@@ -101,7 +101,11 @@ export const sessions = pgTable(
     ip: text(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.userId)],
+  (t) => [
+    index().on(t.userId),
+    // Para que el worker encuentre rápido las sesiones vencidas que ya puede borrar.
+    index().on(t.expiresAt),
+  ],
 );
 
 // ─── Familias y miembros ────────────────────────────────────────────────────

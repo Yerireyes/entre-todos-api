@@ -90,3 +90,18 @@ export function attemptRetryAfterSeconds(
   const waitMs = Math.max(...exhausted.map(({ window }) => window.resetInMs));
   return Math.max(1, Math.ceil(waitMs / 1000));
 }
+
+/**
+ * Días que se conserva una sesión después de vencer. Mientras existe, presentar su refresh token
+ * (aunque ya se haya rotado) se detecta como reutilización y cierra todas las sesiones; una vez
+ * borrada, el token solo se rechaza. Con 30 días de vida, un token se vigila unos 60 días.
+ */
+export const SESSION_RETENTION_AFTER_EXPIRY_DAYS = 30;
+
+/** Las sesiones que vencieron antes de este instante ya se pueden borrar. */
+export function expiredSessionsCutoff(
+  now: Date,
+  retentionDays: number = SESSION_RETENTION_AFTER_EXPIRY_DAYS,
+): Date {
+  return new Date(now.getTime() - retentionDays * 86_400_000);
+}

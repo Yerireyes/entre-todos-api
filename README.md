@@ -113,7 +113,7 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Arquitectura, CI, Docker y documentación (ADRs)
 - [x] Modelo de datos completo y migración inicial
 - [x] Dominio: metas por capacidad, periodos por zona horaria, reglas de penitencia y permisos
-- [x] Worker: cierre de periodos y asignación de penitencias (idempotente)
+- [x] Worker: cierre de periodos y asignación de penitencias (idempotente) y limpieza diaria de sesiones vencidas
 - [x] Contrato OpenAPI para los clientes
 - [x] Versionado semántico automático y contrato adjunto a cada release
 - [x] Autenticación con correo y contraseña: argon2id, JWT de 15 min y refresh tokens rotativos

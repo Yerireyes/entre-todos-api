@@ -90,3 +90,9 @@ export abstract class AttemptCounter {
   abstract hit(key: string, windowMs: number): Promise<AttemptWindow>;
   abstract reset(key: string): Promise<void>;
 }
+
+/** Borrado de sesiones vencidas. Solo lo usa el worker. */
+export abstract class ExpiredSessionsCleaner {
+  /** Borra hasta `limit` sesiones que vencieron antes de `cutoff` y devuelve cuántas borró. */
+  abstract deleteExpiredBefore(cutoff: Date, limit: number): Promise<number>;
+}
