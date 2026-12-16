@@ -218,6 +218,8 @@ export const tasks = pgTable(
   },
   (t) => [
     index().on(t.familyId, t.active),
+    // Dos tareas con el mismo nombre serían indistinguibles al registrarlas.
+    uniqueIndex('tasks_family_name_lower_key').on(t.familyId, sql`lower(${t.name})`),
     check('tasks_points_check', sql`${t.points} between 1 and 100`),
   ],
 );

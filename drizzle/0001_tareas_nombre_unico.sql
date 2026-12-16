@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "tasks_family_name_lower_key" ON "tasks" USING btree ("family_id",lower("name"));

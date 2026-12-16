@@ -17,6 +17,10 @@ const STATUS_BY_CODE: Record<ApiErrorCode, HttpStatus> = {
   invite_expired: HttpStatus.GONE,
   invite_already_used: HttpStatus.CONFLICT,
   already_member: HttpStatus.CONFLICT,
+  cannot_manage_catalog: HttpStatus.FORBIDDEN,
+  task_not_found: HttpStatus.NOT_FOUND,
+  category_not_found: HttpStatus.UNPROCESSABLE_ENTITY,
+  task_name_taken: HttpStatus.CONFLICT,
 };
 
 /** Traduce los errores de negocio de todos los módulos a respuestas HTTP con su `code`. */

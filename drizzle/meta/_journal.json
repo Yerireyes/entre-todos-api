@@ -8,6 +8,13 @@
       "when": 1797297587742,
       "tag": "0000_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797379519130,
+      "tag": "0001_tareas_nombre_unico",
+      "breakpoints": true
     }
   ]
 }

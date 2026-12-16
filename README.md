@@ -66,6 +66,7 @@ flowchart LR
 src/
 ├─ domain/          # reglas de negocio puras: metas, periodos, penitencias, permisos, catálogo
 ├─ contracts/       # esquemas Zod de la API → openapi.json
+├─ application/     # piezas compartidas de la capa de aplicación (errores de negocio)
 ├─ modules/         # módulos de negocio: application/ · infrastructure/ · http/
 ├─ infrastructure/  # base de datos, colas, logging, HTTP
 ├─ main.ts          # proceso HTTP
@@ -120,5 +121,6 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Familias: crear una familia con el catálogo base y ver sus miembros
 - [x] Miembros: altas sin cuenta, edición y bajas, con al menos un admin siempre
 - [x] Invitaciones para que un miembro reclame su perfil con su cuenta, sin perder su historial
-- [ ] Catálogo de tareas y registro de tareas (propias y de otros)
+- [x] Catálogo de cada familia: ver, crear tareas propias, editar puntos y desactivar
+- [ ] Registro de tareas (propias y de otros) y progreso del periodo
 - [ ] Notificaciones push · Row-Level Security

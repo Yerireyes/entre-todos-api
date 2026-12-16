@@ -11,7 +11,10 @@ export const hexColorSchema = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, 'Color hexadecimal, p. ej. #2a9d8f');
 
-export const pointsSchema = z.int().min(1).max(100);
+export const pointsSchema = z
+  .int()
+  .min(1, 'Los puntos van de 1 a 100')
+  .max(100, 'Los puntos van de 1 a 100');
 
 /** Paginación por cursor para listados grandes (historial de registros). */
 export const cursorPageQuerySchema = z.object({
@@ -37,6 +40,10 @@ export const API_ERROR_CODES = [
   'invite_expired',
   'invite_already_used',
   'already_member',
+  'cannot_manage_catalog',
+  'task_not_found',
+  'category_not_found',
+  'task_name_taken',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
