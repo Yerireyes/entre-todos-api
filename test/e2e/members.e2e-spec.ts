@@ -91,7 +91,7 @@ describe('miembros (e2e)', () => {
     const { ana, membersUrl } = await familyOfAna();
 
     const res = await add(membersUrl, ana.headers, {
-      displayName: '',
+      displayName: ' A ',
       role: 'admin',
       capacityPercent: 300,
       color: 'rojo',
@@ -109,12 +109,12 @@ describe('miembros (e2e)', () => {
     const { family, membersUrl } = await familyOfAna();
     const beto = await signUp('Beto');
 
-    const outsider = await add(membersUrl, beto.headers, { displayName: 'X' });
+    const outsider = await add(membersUrl, beto.headers, { displayName: 'Xu' });
     expect(outsider.statusCode).toBe(404);
     expect(json<ApiError>(outsider).code).toBe('family_not_found');
 
     await join(family.id, beto.userId, 'adult');
-    const notAdmin = await add(membersUrl, beto.headers, { displayName: 'X' });
+    const notAdmin = await add(membersUrl, beto.headers, { displayName: 'Xu' });
     expect(notAdmin.statusCode).toBe(403);
     expect(json<ApiError>(notAdmin).code).toBe('not_family_admin');
   });

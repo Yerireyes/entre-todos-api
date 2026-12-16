@@ -94,7 +94,7 @@ export const updateFamilySettingsSchema = z.object({
 const displayNameSchema = z
   .string()
   .trim()
-  .min(1, 'Escribe un nombre')
+  .min(2, 'El nombre debe tener al menos 2 caracteres')
   .max(40, 'El nombre no puede pasar de 40 caracteres');
 const capacityPercentSchema = z
   .int()

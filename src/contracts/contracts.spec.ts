@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   createFamilySchema,
+  createMemberSchema,
   createPenaltyRuleSchema,
   createTaskLogSchema,
+  updateMemberSchema,
   updateTaskSchema,
 } from './index.js';
 
@@ -38,5 +40,11 @@ describe('contratos', () => {
   it('editar una tarea no rellena los campos que no se envían', () => {
     expect(updateTaskSchema.parse({ active: false })).toEqual({ active: false });
     expect(updateTaskSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('el nombre de un miembro tiene al menos 2 caracteres, sin contar espacios', () => {
+    expect(createMemberSchema.safeParse({ displayName: ' A ' }).success).toBe(false);
+    expect(updateMemberSchema.safeParse({ displayName: 'A' }).success).toBe(false);
+    expect(createMemberSchema.parse({ displayName: ' Bo ' }).displayName).toBe('Bo');
   });
 });
