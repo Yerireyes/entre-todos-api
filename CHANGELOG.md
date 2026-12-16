@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/Yerireyes/entre-todos-api/compare/v0.8.0...v0.8.1) (2026-12-16)
+
+
+### Correcciones
+
+* **auth:** nombre de cuenta de 2 a 40 caracteres [API-AUT-0015] ([#24](https://github.com/Yerireyes/entre-todos-api/issues/24)) ([27b8485](https://github.com/Yerireyes/entre-todos-api/commit/27b848561395863cb8ebb0162780bd64cd973d5e))
+
 ## [0.8.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.7.0...v0.8.0) (2026-12-16)
 
 
