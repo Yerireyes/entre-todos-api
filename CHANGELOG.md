@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.4.0...v0.5.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **periods:** registrar tareas, revisarlas y ver el progreso del periodo [API-PER-0011] ([#17](https://github.com/Yerireyes/entre-todos-api/issues/17)) ([7cbfadd](https://github.com/Yerireyes/entre-todos-api/commit/7cbfaddfbd001c7f516c6643c4807eae6ad8e625))
+
+
+### Correcciones
+
+* **families:** exigir al menos 2 caracteres en el nombre de un miembro ([#15](https://github.com/Yerireyes/entre-todos-api/issues/15)) ([98b7e63](https://github.com/Yerireyes/entre-todos-api/commit/98b7e6364717dfa0604d34bd68a7f96eff0e0d7e))
+
 ## [0.4.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.3.0...v0.4.0) (2026-12-16)
 
 
