@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.10.0...v0.11.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **infra:** row-level security por familia [API-INF-0019] ([#31](https://github.com/Yerireyes/entre-todos-api/issues/31)) ([20530ed](https://github.com/Yerireyes/entre-todos-api/commit/20530ed8cc5be1f5d1eba7fe8f739581d564ed84))
+
 ## [0.10.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.9.0...v0.10.0) (2026-12-16)
 
 
