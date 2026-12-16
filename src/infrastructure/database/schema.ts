@@ -257,6 +257,9 @@ export const taskLogs = pgTable(
   (t) => [
     index().on(t.familyId, t.doneByMemberId, t.doneAt),
     index().on(t.familyId, t.status),
+    // Historial de la familia, paginado por (doneAt, id) del más reciente al más antiguo
+    // (Postgres recorre el índice al revés para el orden descendente).
+    index('task_logs_family_history_idx').on(t.familyId, t.doneAt, t.id),
     check('task_logs_points_awarded_check', sql`${t.pointsAwarded} >= 0`),
   ],
 );

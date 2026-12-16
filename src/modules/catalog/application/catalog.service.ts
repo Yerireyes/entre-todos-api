@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { FamilyNotFoundError } from '../../../application/errors.js';
+import { FamilyNotFoundError, TaskNotFoundError } from '../../../application/errors.js';
 import type {
   CatalogTask,
   CreateTaskBody,
@@ -11,7 +11,6 @@ import {
   CannotManageCatalogError,
   CategoryNotFoundError,
   TaskNameTakenError,
-  TaskNotFoundError,
 } from './catalog.errors.js';
 import {
   CatalogAccessReader,

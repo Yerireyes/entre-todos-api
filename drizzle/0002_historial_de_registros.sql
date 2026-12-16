@@ -1,0 +1,1 @@
+CREATE INDEX "task_logs_family_history_idx" ON "task_logs" USING btree ("family_id","done_at","id");

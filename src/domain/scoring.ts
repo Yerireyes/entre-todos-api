@@ -107,6 +107,29 @@ export function evaluatePeriod(
   });
 }
 
+export interface MemberProgress extends MemberPeriodOutcome {
+  /** Puntos de registros que esperan aprobación: aún no cuentan. */
+  pendingPoints: number;
+}
+
+/**
+ * Progreso de cada miembro en un periodo que sigue abierto, con las mismas reglas con las que
+ * el worker lo cerrará: metas por capacidad y solo puntos aprobados (más ajustes).
+ */
+export function computePeriodProgress(
+  familyTargetPoints: number | null,
+  members: readonly MemberTargetInput[],
+  earned: Iterable<PointEntry>,
+  pending: Iterable<PointEntry>,
+): MemberProgress[] {
+  const targets = computeMemberTargets(familyTargetPoints, members);
+  const pendingByMember = sumPointsByMember(pending);
+  return evaluatePeriod(targets, sumPointsByMember(earned)).map((outcome) => ({
+    ...outcome,
+    pendingPoints: pendingByMember.get(outcome.memberId) ?? 0,
+  }));
+}
+
 function assertNonNegativeInteger(value: number, name: string): void {
   if (!Number.isInteger(value) || value < 0) {
     throw new RangeError(`${name} debe ser un entero >= 0 (recibido: ${value})`);

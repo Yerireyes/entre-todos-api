@@ -1,4 +1,3 @@
-import { TASK_LOG_STATUSES } from '../domain/index.js';
 import { z } from 'zod';
 import { idSchema, pointsSchema } from './common.js';
 
@@ -71,22 +70,3 @@ export const catalogTaskSchema = z
   })
   .meta({ id: 'CatalogTask' });
 export type CatalogTask = z.infer<typeof catalogTaskSchema>;
-
-export const createTaskLogSchema = z.object({
-  taskId: idSchema,
-  /** Quién hizo la tarea. Si no se indica, el propio miembro que registra. */
-  doneByMemberId: idSchema.optional(),
-  /** Por defecto, ahora. No se aceptan fechas futuras. */
-  doneAt: z.iso
-    .datetime({ offset: true })
-    .optional()
-    .refine((value) => !value || new Date(value).getTime() <= Date.now() + 60_000, {
-      message: 'La fecha no puede estar en el futuro',
-    }),
-  note: z.string().trim().max(280).optional(),
-});
-export type CreateTaskLogInput = z.input<typeof createTaskLogSchema>;
-
-export const reviewTaskLogSchema = z.object({
-  status: z.enum(TASK_LOG_STATUSES).exclude(['pending']),
-});

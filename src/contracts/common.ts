@@ -44,6 +44,12 @@ export const API_ERROR_CODES = [
   'task_not_found',
   'category_not_found',
   'task_name_taken',
+  'cannot_log_for_member',
+  'task_inactive',
+  'log_outside_period',
+  'task_log_not_found',
+  'cannot_review_task_log',
+  'task_log_already_reviewed',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

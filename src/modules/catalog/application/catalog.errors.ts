@@ -9,13 +9,6 @@ export class CannotManageCatalogError extends BusinessError {
   }
 }
 
-export class TaskNotFoundError extends BusinessError {
-  readonly code = 'task_not_found';
-  constructor() {
-    super('No encontramos esa tarea en la familia');
-  }
-}
-
 /** La categoría indicada no existe o es de otra familia. */
 export class CategoryNotFoundError extends BusinessError {
   readonly code = 'category_not_found';

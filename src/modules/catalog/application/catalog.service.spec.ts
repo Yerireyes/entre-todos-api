@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FamilyNotFoundError } from '../../../application/errors.js';
+import { FamilyNotFoundError, TaskNotFoundError } from '../../../application/errors.js';
 import { DEFAULT_FAMILY_SETTINGS, type MemberRole } from '../../../domain/index.js';
 import {
   CannotManageCatalogError,
   CategoryNotFoundError,
   TaskNameTakenError,
-  TaskNotFoundError,
 } from './catalog.errors.js';
 import { CatalogService } from './catalog.service.js';
 import { InMemoryCatalog, InMemoryCatalogAccess } from './testing/in-memory.js';

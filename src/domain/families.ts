@@ -50,7 +50,10 @@ export function memberOfUser<M extends MemberLike>(
 }
 
 /** Orden de presentación: admins, adultos y niños; dentro de cada rol, por antigüedad. */
-export function compareMembers(a: MemberLike, b: MemberLike): number {
+export function compareMembers(
+  a: Pick<MemberLike, 'role' | 'createdAt'>,
+  b: Pick<MemberLike, 'role' | 'createdAt'>,
+): number {
   const byRole = MEMBER_ROLES.indexOf(a.role) - MEMBER_ROLES.indexOf(b.role);
   return byRole !== 0 ? byRole : a.createdAt.getTime() - b.createdAt.getTime();
 }
