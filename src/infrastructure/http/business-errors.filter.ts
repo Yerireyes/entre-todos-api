@@ -30,6 +30,7 @@ const STATUS_BY_CODE: Record<ApiErrorCode, HttpStatus> = {
   penalty_assignment_not_found: HttpStatus.NOT_FOUND,
   cannot_resolve_penalty: HttpStatus.FORBIDDEN,
   penalty_already_resolved: HttpStatus.CONFLICT,
+  cannot_adjust_points: HttpStatus.FORBIDDEN,
 };
 
 /** Traduce los errores de negocio de todos los módulos a respuestas HTTP con su `code`. */

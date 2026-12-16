@@ -15,6 +15,11 @@ import {
   type PenaltyResolutionGuard,
 } from '../penalties.ports.js';
 import {
+  PointAdjustmentsRepository,
+  type NewPointAdjustment,
+  type PointAdjustmentRecord,
+} from '../point-adjustments.ports.js';
+import {
   FamilyContextReader,
   PeriodPointsReader,
   TaskLogsRepository,
@@ -99,6 +104,45 @@ export class InMemoryTaskLogs extends TaskLogsRepository {
     guard(structuredClone(log));
     Object.assign(log, review);
     return publicLog(log);
+  }
+}
+
+type StoredAdjustment = PointAdjustmentRecord & { familyId: string };
+
+export class InMemoryPointAdjustments extends PointAdjustmentsRepository {
+  members = new Map<string, { familyId: string; active: boolean }>();
+  adjustments: StoredAdjustment[] = [];
+
+  async findMember(familyId: string, memberId: string) {
+    const member = this.members.get(memberId);
+    return member?.familyId === familyId ? { active: member.active } : null;
+  }
+
+  async create(familyId: string, adjustment: NewPointAdjustment) {
+    const stored: StoredAdjustment = {
+      ...adjustment,
+      id: randomUUID(),
+      familyId,
+      createdAt: new Date(),
+    };
+    this.adjustments.push(stored);
+    return withoutFamily(stored);
+  }
+
+  async list(
+    familyId: string,
+    filter: { memberId?: string },
+    after: PageCursor | null,
+    limit: number,
+  ) {
+    return this.adjustments
+      .filter(
+        (a) => a.familyId === familyId && (!filter.memberId || a.memberId === filter.memberId),
+      )
+      .toSorted((a, b) => compareDesc(effectivePosition(a), effectivePosition(b)))
+      .filter((a) => !after || compareDesc(effectivePosition(a), after) > 0)
+      .slice(0, limit)
+      .map(withoutFamily);
   }
 }
 
@@ -205,6 +249,10 @@ const position = (log: TaskLogRecord): PageCursor => ({ at: log.doneAt, id: log.
 const createdPosition = (row: StoredAssignment): PageCursor => ({ at: row.createdAt, id: row.id });
 
 /** Orden del historial: `at` y luego `id`, de mayor a menor (como Postgres). */
+function effectivePosition(adjustment: StoredAdjustment): PageCursor {
+  return { at: adjustment.effectiveAt, id: adjustment.id };
+}
+
 function compareDesc(a: PageCursor, b: PageCursor): number {
   const byId = a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
   return b.at.getTime() - a.at.getTime() || byId;

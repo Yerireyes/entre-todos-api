@@ -1,0 +1,1 @@
+CREATE INDEX "point_adjustments_family_history_idx" ON "point_adjustments" USING btree ("family_id","effective_at","id");

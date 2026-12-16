@@ -22,6 +22,13 @@
       "when": 1797382015900,
       "tag": "0002_historial_de_registros",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797385149205,
+      "tag": "0003_historial_de_ajustes",
+      "breakpoints": true
     }
   ]
 }

@@ -50,3 +50,8 @@ export function canResolvePenalty(actor: Actor, resolution: PenaltyResolution): 
   if (actor.role === 'admin') return true;
   return actor.role === 'adult' && resolution === 'done';
 }
+
+/** Bonos y descuentos de puntos: solo un admin, y nunca a sí mismo. */
+export function canAdjustPoints(actor: Actor, memberId: string): boolean {
+  return actor.role === 'admin' && actor.memberId !== memberId;
+}

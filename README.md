@@ -125,4 +125,5 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Registro de tareas (propias y de otros), aprobación de las de niños y progreso del periodo
 - [x] Penitencias asignadas: verlas y darlas por cumplidas o perdonarlas
 - [x] Historial de periodos cerrados: metas, puntos y penitencias de cada miembro
+- [x] Ajustes de puntos: bonos y descuentos de un admin, con su motivo
 - [ ] Notificaciones push · Row-Level Security
