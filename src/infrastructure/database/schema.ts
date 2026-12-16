@@ -284,6 +284,8 @@ export const pointAdjustments = pgTable(
   },
   (t) => [
     index().on(t.familyId, t.memberId, t.effectiveAt),
+    // Historial de la familia, paginado por (effectiveAt, id) del más reciente al más antiguo.
+    index('point_adjustments_family_history_idx').on(t.familyId, t.effectiveAt, t.id),
     check('point_adjustments_points_check', sql`${t.points} <> 0`),
   ],
 );

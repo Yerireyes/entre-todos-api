@@ -88,6 +88,7 @@ export const API_ERROR_CODES = [
   'penalty_assignment_not_found',
   'cannot_resolve_penalty',
   'penalty_already_resolved',
+  'cannot_adjust_points',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

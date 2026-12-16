@@ -6,5 +6,6 @@ export * from './invites.js';
 export * from './penalties.js';
 export * from './periods.js';
 export * from './permissions.js';
+export * from './point-adjustments.js';
 export * from './scoring.js';
 export * from './task-logs.js';
