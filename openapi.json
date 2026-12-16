@@ -1977,7 +1977,7 @@
         "properties": {
           "displayName": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 2,
             "maxLength": 40
           },
           "role": {
@@ -2014,7 +2014,7 @@
         "properties": {
           "displayName": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 2,
             "maxLength": 40
           },
           "role": {
