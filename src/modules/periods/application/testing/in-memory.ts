@@ -3,9 +3,16 @@
  * Esta carpeta no entra en el build (tsconfig.build.json la excluye).
  */
 import { randomUUID } from 'node:crypto';
-import type { TaskLogCursor } from '../../../../contracts/index.js';
+import type { PageCursor } from '../../../../contracts/index.js';
 import type { PeriodBounds } from '../../../../domain/index.js';
 import { Clock } from '../../../../infrastructure/time/clock.js';
+import {
+  PenaltyAssignmentsRepository,
+  type PenaltyAssignmentFilter,
+  type PenaltyAssignmentRecord,
+  type PenaltyResolutionChange,
+  type PenaltyResolutionGuard,
+} from '../penalties.ports.js';
 import {
   FamilyContextReader,
   PeriodPointsReader,
@@ -71,7 +78,7 @@ export class InMemoryTaskLogs extends TaskLogsRepository {
     return publicLog(stored);
   }
 
-  async list(familyId: string, filter: TaskLogFilter, after: TaskLogCursor | null, limit: number) {
+  async list(familyId: string, filter: TaskLogFilter, after: PageCursor | null, limit: number) {
     return this.logs
       .filter(
         (log) =>
@@ -79,8 +86,8 @@ export class InMemoryTaskLogs extends TaskLogsRepository {
           (!filter.status || log.status === filter.status) &&
           (!filter.doneByMemberId || log.doneByMemberId === filter.doneByMemberId),
       )
-      .toSorted((a, b) => compareDesc(a, b))
-      .filter((log) => !after || compareDesc(log, after) > 0)
+      .toSorted((a, b) => compareDesc(position(a), position(b)))
+      .filter((log) => !after || compareDesc(position(log), after) > 0)
       .slice(0, limit)
       .map(publicLog);
   }
@@ -104,10 +111,75 @@ export class InMemoryPeriodPoints extends PeriodPointsReader {
   }
 }
 
-/** Orden del historial: `doneAt` y luego `id`, de mayor a menor. */
-function compareDesc(a: TaskLogCursor, b: TaskLogCursor): number {
+type StoredAssignment = PenaltyAssignmentRecord & { familyId: string };
+
+export class InMemoryPenaltyAssignments extends PenaltyAssignmentsRepository {
+  rows: StoredAssignment[] = [];
+
+  add(familyId: string, data: Partial<PenaltyAssignmentRecord> & { memberId: string }) {
+    const row: StoredAssignment = {
+      id: randomUUID(),
+      familyId,
+      penalty: { id: randomUUID(), name: 'Lavar el auto', description: null },
+      ruleName: 'Dos seguidas',
+      period: null,
+      status: 'pending',
+      dueAt: null,
+      resolvedAt: null,
+      resolvedByMemberId: null,
+      note: null,
+      createdAt: new Date(),
+      ...data,
+    };
+    this.rows.push(row);
+    return row;
+  }
+
+  async list(
+    familyId: string,
+    filter: PenaltyAssignmentFilter,
+    after: PageCursor | null,
+    limit: number,
+  ) {
+    return this.rows
+      .filter(
+        (row) =>
+          row.familyId === familyId &&
+          (!filter.status || row.status === filter.status) &&
+          (!filter.memberId || row.memberId === filter.memberId),
+      )
+      .toSorted((a, b) => compareDesc(createdPosition(a), createdPosition(b)))
+      .filter((row) => !after || compareDesc(createdPosition(row), after) > 0)
+      .slice(0, limit)
+      .map(withoutFamily);
+  }
+
+  async resolve(
+    familyId: string,
+    assignmentId: string,
+    guard: PenaltyResolutionGuard,
+    change: PenaltyResolutionChange,
+  ) {
+    const row = this.rows.find((r) => r.familyId === familyId && r.id === assignmentId);
+    if (!row) return null;
+    guard(structuredClone(row));
+    Object.assign(row, change);
+    return withoutFamily(row);
+  }
+}
+
+function withoutFamily<T extends { familyId: string }>(row: T): Omit<T, 'familyId'> {
+  const { familyId: _, ...rest } = row;
+  return structuredClone(rest);
+}
+
+const position = (log: TaskLogRecord): PageCursor => ({ at: log.doneAt, id: log.id });
+const createdPosition = (row: StoredAssignment): PageCursor => ({ at: row.createdAt, id: row.id });
+
+/** Orden del historial: `at` y luego `id`, de mayor a menor (como Postgres). */
+function compareDesc(a: PageCursor, b: PageCursor): number {
   const byId = a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
-  return b.doneAt.getTime() - a.doneAt.getTime() || byId;
+  return b.at.getTime() - a.at.getTime() || byId;
 }
 
 function publicLog(log: StoredLog): TaskLogRecord {

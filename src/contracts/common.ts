@@ -16,9 +16,44 @@ export const pointsSchema = z
   .min(1, 'Los puntos van de 1 a 100')
   .max(100, 'Los puntos van de 1 a 100');
 
-/** Paginación por cursor para listados grandes (historial de registros). */
+/** Posición en un listado por cursor: el último elemento de la página anterior. */
+export interface PageCursor {
+  /** Instante por el que se ordena el listado (p. ej. `doneAt` de un registro). */
+  at: Date;
+  id: string;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Cursor opaco (base64url). El cliente lo devuelve tal cual: no debe interpretarlo. */
+export function encodePageCursor(cursor: PageCursor): string {
+  return btoa(`${cursor.at.toISOString()}|${cursor.id}`)
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
+}
+
+/** `null` si el cursor no es uno emitido por la API. */
+export function decodePageCursor(value: string): PageCursor | null {
+  let text: string;
+  try {
+    text = atob(value.replaceAll('-', '+').replaceAll('_', '/'));
+  } catch {
+    return null;
+  }
+  const [iso, id, ...rest] = text.split('|');
+  const at = new Date(iso ?? '');
+  if (rest.length > 0 || !id || !UUID.test(id) || Number.isNaN(at.getTime())) return null;
+  return { at, id };
+}
+
+/** Paginación por cursor para listados grandes, del más reciente al más antiguo. */
 export const cursorPageQuerySchema = z.object({
-  cursor: z.string().optional(),
+  /** El `nextCursor` de la página anterior. */
+  cursor: z
+    .string()
+    .refine((value) => decodePageCursor(value) !== null, { message: 'Cursor inválido' })
+    .optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 export type CursorPageQuery = z.infer<typeof cursorPageQuerySchema>;
@@ -50,6 +85,9 @@ export const API_ERROR_CODES = [
   'task_log_not_found',
   'cannot_review_task_log',
   'task_log_already_reviewed',
+  'penalty_assignment_not_found',
+  'cannot_resolve_penalty',
+  'penalty_already_resolved',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

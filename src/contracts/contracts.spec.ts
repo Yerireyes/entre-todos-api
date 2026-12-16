@@ -4,6 +4,8 @@ import {
   createMemberSchema,
   createPenaltyRuleSchema,
   createTaskLogSchema,
+  decodePageCursor,
+  encodePageCursor,
   updateMemberSchema,
   updateTaskSchema,
 } from './index.js';
@@ -46,5 +48,18 @@ describe('contratos', () => {
     expect(createMemberSchema.safeParse({ displayName: ' A ' }).success).toBe(false);
     expect(updateMemberSchema.safeParse({ displayName: 'A' }).success).toBe(false);
     expect(createMemberSchema.parse({ displayName: ' Bo ' }).displayName).toBe('Bo');
+  });
+
+  it('el cursor de página ida y vuelta, y rechaza los que no emitió la API', () => {
+    const cursor = {
+      at: new Date('2026-12-15T10:00:00.123Z'),
+      id: '0193b0a6-7c1e-7f3a-9d2b-5e8f1a2b3c4d',
+    };
+    const encoded = encodePageCursor(cursor);
+    expect(encoded).toMatch(/^[\w-]+$/);
+    expect(decodePageCursor(encoded)).toEqual(cursor);
+    for (const invalid of ['nope', btoa('2026-12-15|no-uuid'), btoa('x|y|z'), '%%%']) {
+      expect(decodePageCursor(invalid)).toBeNull();
+    }
   });
 });

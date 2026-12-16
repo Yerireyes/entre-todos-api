@@ -63,43 +63,8 @@ export type TaskLog = z.infer<typeof taskLogSchema>;
 
 // ─── Historial paginado por cursor ───────────────────────────────────────────
 
-/** Posición en el historial: el último registro de la página anterior. */
-export interface TaskLogCursor {
-  doneAt: Date;
-  id: string;
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Cursor opaco (base64url). El cliente lo devuelve tal cual: no debe interpretarlo. */
-export function encodeTaskLogCursor(cursor: TaskLogCursor): string {
-  return btoa(`${cursor.doneAt.toISOString()}|${cursor.id}`)
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '');
-}
-
-/** `null` si el cursor no es uno emitido por la API. */
-export function decodeTaskLogCursor(value: string): TaskLogCursor | null {
-  let text: string;
-  try {
-    text = atob(value.replaceAll('-', '+').replaceAll('_', '/'));
-  } catch {
-    return null;
-  }
-  const [iso, id, ...rest] = text.split('|');
-  const doneAt = new Date(iso ?? '');
-  if (rest.length > 0 || !id || !UUID.test(id) || Number.isNaN(doneAt.getTime())) return null;
-  return { doneAt, id };
-}
-
 /** Filtros del historial. Del más reciente al más antiguo. */
 export const listTaskLogsQuerySchema = cursorPageQuerySchema.extend({
-  /** El `nextCursor` de la página anterior. */
-  cursor: z
-    .string()
-    .refine((value) => decodeTaskLogCursor(value) !== null, { message: 'Cursor inválido' })
-    .optional(),
   status: z.enum(TASK_LOG_STATUSES).optional(),
   /** Solo los registros de lo que hizo este miembro. */
   memberId: idSchema.optional(),

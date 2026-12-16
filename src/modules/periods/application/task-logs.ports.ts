@@ -2,7 +2,7 @@
  * Puertos de los registros de tareas y del progreso del periodo. Los servicios dependen de
  * estas clases abstractas; Drizzle las implementa y los tests usan dobles en memoria.
  */
-import type { TaskLogCursor } from '../../../contracts/index.js';
+import type { PageCursor } from '../../../contracts/index.js';
 import type {
   Actor,
   FamilyPeriodFields,
@@ -76,7 +76,7 @@ export abstract class TaskLogsRepository {
   abstract list(
     familyId: string,
     filter: TaskLogFilter,
-    after: TaskLogCursor | null,
+    after: PageCursor | null,
     limit: number,
   ): Promise<TaskLogRecord[]>;
   /**

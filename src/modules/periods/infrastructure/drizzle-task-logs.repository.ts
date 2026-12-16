@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
-import type { TaskLogCursor } from '../../../contracts/index.js';
+import type { PageCursor } from '../../../contracts/index.js';
 import type { Database, DbExecutor } from '../../../infrastructure/database/client.js';
 import { DATABASE } from '../../../infrastructure/database/database.module.js';
 import { members, taskLogs, tasks } from '../../../infrastructure/database/schema.js';
@@ -63,7 +63,7 @@ export class DrizzleTaskLogsRepository extends TaskLogsRepository {
   list(
     familyId: string,
     filter: TaskLogFilter,
-    after: TaskLogCursor | null,
+    after: PageCursor | null,
     limit: number,
   ): Promise<TaskLogRecord[]> {
     const conditions: Array<SQL | undefined> = [
@@ -72,7 +72,7 @@ export class DrizzleTaskLogsRepository extends TaskLogsRepository {
       filter.doneByMemberId ? eq(taskLogs.doneByMemberId, filter.doneByMemberId) : undefined,
       // Comparación de filas: lo que va después del cursor en orden (doneAt, id) descendente.
       after
-        ? sql`(${taskLogs.doneAt}, ${taskLogs.id}) < (${after.doneAt.toISOString()}::timestamptz, ${after.id}::uuid)`
+        ? sql`(${taskLogs.doneAt}, ${taskLogs.id}) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`
         : undefined,
     ];
     return this.db
