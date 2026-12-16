@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.5.0...v0.6.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **periods:** ver y resolver las penitencias asignadas [API-PER-0012] ([#18](https://github.com/Yerireyes/entre-todos-api/issues/18)) ([00ba17c](https://github.com/Yerireyes/entre-todos-api/commit/00ba17c92dcbe1e815e84e6a6305aeede397ef26))
+
 ## [0.5.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.4.0...v0.5.0) (2026-12-16)
 
 
