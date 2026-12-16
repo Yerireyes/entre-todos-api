@@ -19,3 +19,19 @@ export class FamilyNotFoundError extends BusinessError {
     super('No encontramos esa familia');
   }
 }
+
+/** El miembro no existe en esa familia. */
+export class MemberNotFoundError extends BusinessError {
+  readonly code = 'member_not_found';
+  constructor() {
+    super('No encontramos ese miembro en la familia');
+  }
+}
+
+/** La tarea no existe en el catálogo de esa familia. */
+export class TaskNotFoundError extends BusinessError {
+  readonly code = 'task_not_found';
+  constructor() {
+    super('No encontramos esa tarea en la familia');
+  }
+}

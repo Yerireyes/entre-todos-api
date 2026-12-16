@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { FamilyNotFoundError } from '../../../application/errors.js';
+import { FamilyNotFoundError, MemberNotFoundError } from '../../../application/errors.js';
 import type {
   CreateFamilyBody,
   CreateMemberBody,
@@ -20,7 +20,6 @@ import {
   AccountNotFoundError,
   AdminRequiresAccountError,
   LastAdminError,
-  MemberNotFoundError,
 } from './families.errors.js';
 import { assertCanManage, requireFamilyAdmin } from './family-access.js';
 import { toFamily, toMember } from './family-mappers.js';

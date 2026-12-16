@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { type BusinessError, FamilyNotFoundError } from '../../../application/errors.js';
+import {
+  type BusinessError,
+  FamilyNotFoundError,
+  MemberNotFoundError,
+} from '../../../application/errors.js';
 import type { Family, InvitePreview, MemberInvite } from '../../../contracts/index.js';
 import {
   checkCanInvite,
@@ -21,7 +25,6 @@ import {
   InviteNotFoundError,
   MemberHasAccountError,
   MemberInactiveError,
-  MemberNotFoundError,
 } from './families.errors.js';
 import { requireFamilyAdmin } from './family-access.js';
 import { toFamily } from './family-mappers.js';

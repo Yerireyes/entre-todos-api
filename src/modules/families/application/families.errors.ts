@@ -4,13 +4,6 @@
  */
 import { BusinessError } from '../../../application/errors.js';
 
-export class MemberNotFoundError extends BusinessError {
-  readonly code = 'member_not_found';
-  constructor() {
-    super('No encontramos ese miembro en la familia');
-  }
-}
-
 /** Es miembro de la familia, pero la acción es solo para admins. */
 export class NotFamilyAdminError extends BusinessError {
   readonly code = 'not_family_admin';
