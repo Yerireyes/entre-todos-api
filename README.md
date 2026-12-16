@@ -127,4 +127,5 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Penitencias asignadas: verlas y darlas por cumplidas o perdonarlas
 - [x] Historial de periodos cerrados: metas, puntos y penitencias de cada miembro
 - [x] Ajustes de puntos: bonos y descuentos de un admin, con su motivo
-- [ ] Notificaciones push · Row-Level Security
+- [x] Row-Level Security: la base de datos aísla cada familia aunque una consulta olvide filtrar (ADR 0006)
+- [ ] Notificaciones push

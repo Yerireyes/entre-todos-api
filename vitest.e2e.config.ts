@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['test/e2e/**/*.e2e-spec.ts'],
-    setupFiles: ['reflect-metadata'],
+    setupFiles: ['./test/e2e/setup.ts'],
     fileParallelism: false,
     testTimeout: 15_000,
     hookTimeout: 30_000,

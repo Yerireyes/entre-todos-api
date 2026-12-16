@@ -4,6 +4,7 @@ import { insertDefaultCatalog } from '../../../infrastructure/database/catalog.j
 import type { Database, DbExecutor } from '../../../infrastructure/database/client.js';
 import { DATABASE } from '../../../infrastructure/database/database.module.js';
 import { definedOnly } from '../../../infrastructure/database/patch.js';
+import { asSystem } from '../../../infrastructure/database/request-context.js';
 import { families, members } from '../../../infrastructure/database/schema.js';
 import {
   FamiliesRepository,
@@ -49,7 +50,9 @@ export class DrizzleFamiliesRepository extends FamiliesRepository {
   }
 
   create(family: NewFamily, founder: NewFounder): Promise<FamilyWithMembers> {
-    return this.db.transaction(async (tx) => {
+    // Sin RLS: la familia no es visible para nadie hasta que existe su fundador, así que ni
+    // siquiera se podría insertar al fundador (ni el catálogo) con las políticas activas.
+    return asSystem(this.db, async (tx) => {
       const [created] = await tx.insert(families).values(family).returning(familyColumns);
       if (!created) throw new Error('No se pudo crear la familia');
 
