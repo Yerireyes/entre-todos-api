@@ -3,6 +3,7 @@ import {
   ATTEMPT_LIMITS,
   attemptRetryAfterSeconds,
   classifyRefreshAttempt,
+  expiredSessionsCutoff,
   REFRESH_REUSE_GRACE_MS,
   type RefreshSessionState,
 } from './auth.js';
@@ -78,5 +79,17 @@ describe('attemptRetryAfterSeconds', () => {
       ]),
     ).toBe(600);
     expect(attemptRetryAfterSeconds([{ window: { count: 9, resetInMs: 0 }, limit }])).toBe(1);
+  });
+});
+
+describe('expiredSessionsCutoff', () => {
+  it('conserva las sesiones 30 días después de vencer', () => {
+    expect(expiredSessionsCutoff(new Date('2026-12-16T03:30:00Z'))).toEqual(
+      new Date('2026-11-16T03:30:00Z'),
+    );
+  });
+
+  it('acepta otra retención', () => {
+    expect(expiredSessionsCutoff(now, 0)).toEqual(now);
   });
 });

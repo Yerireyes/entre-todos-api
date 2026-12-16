@@ -9,6 +9,7 @@ export const envSchema = z.object({
   REDIS_URL: z.url(),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   CLOSE_PERIODS_CRON: z.string().default('5 * * * *'),
+  SESSIONS_CLEANUP_CRON: z.string().default('30 3 * * *'),
 });
 
 export type Env = z.infer<typeof envSchema>;

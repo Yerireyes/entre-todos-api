@@ -1,10 +1,12 @@
 /** Nombres de colas y trabajos. Centralizados para que API y worker no se desincronicen. */
 export const QUEUES = {
   periods: 'periods',
+  sessions: 'sessions',
 } as const;
 
 export const JOBS = {
   closePeriods: 'close-periods',
+  cleanSessions: 'clean-sessions',
 } as const;
 
 export interface RedisConnectionOptions {
