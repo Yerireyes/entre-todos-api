@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { REFRESH_REUSE_GRACE_MS } from '../../../domain/index.js';
+import { REFRESH_REUSE_GRACE_MS, type AttemptWindow } from '../../../domain/index.js';
 import { Clock } from '../../../infrastructure/time/clock.js';
 import type { AuthConfig } from '../auth.config.js';
 import {
@@ -8,10 +8,12 @@ import {
   EmailTakenError,
   InvalidCredentialsError,
   InvalidSessionError,
+  TooManyAttemptsError,
 } from './auth.errors.js';
 import { AuthService, type ClientInfo } from './auth.service.js';
 import {
   AccessTokens,
+  AttemptCounter,
   EmailAlreadyRegisteredError,
   PasswordHasher,
   SessionsRepository,
@@ -106,6 +108,30 @@ class FakeAccessTokens extends AccessTokens {
   }
 }
 
+/** Ventanas fijas con el reloj de los tests, como las claves que caducan en Redis. */
+class InMemoryAttempts extends AttemptCounter {
+  private readonly windows = new Map<string, { count: number; endsAt: number }>();
+  constructor(private readonly clock: Clock) {
+    super();
+  }
+  async peek(key: string): Promise<AttemptWindow> {
+    const now = this.clock.now().getTime();
+    const window = this.windows.get(key);
+    if (!window || window.endsAt <= now) return { count: 0, resetInMs: 0 };
+    return { count: window.count, resetInMs: window.endsAt - now };
+  }
+  async hit(key: string, windowMs: number) {
+    const current = await this.peek(key);
+    const endsAt =
+      current.count === 0 ? this.clock.now().getTime() + windowMs : this.windows.get(key)!.endsAt;
+    this.windows.set(key, { count: current.count + 1, endsAt });
+    return this.peek(key);
+  }
+  async reset(key: string) {
+    this.windows.delete(key);
+  }
+}
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 const config: AuthConfig = {
@@ -133,6 +159,7 @@ describe('AuthService', () => {
       sessions,
       new PlainHasher(),
       new FakeAccessTokens(),
+      new InMemoryAttempts(clock),
       clock,
       config,
     );
@@ -187,6 +214,86 @@ describe('AuthService', () => {
       await expect(
         service.login({ email: ana.email, password: ana.password }, client),
       ).rejects.toThrow(InvalidCredentialsError);
+    });
+  });
+
+  /** Login de Ana con una contraseña equivocada, desde su IP o desde otra. */
+  const failLogin = (ip = client.ip) =>
+    service.login({ email: ana.email, password: randomUUID() }, { ...client, ip });
+
+  /** Varios logins fallidos seguidos; cada uno debe dar «credenciales incorrectas». */
+  const failLogins = async (times: number, ip = client.ip) => {
+    for (let i = 0; i < times; i++) {
+      await expect(failLogin(ip)).rejects.toThrow(InvalidCredentialsError);
+    }
+  };
+
+  describe('límite de intentos de login', () => {
+    beforeEach(() => service.register(ana, client));
+
+    it('tras 5 fallos con el mismo correo e IP, rechaza incluso la contraseña correcta', async () => {
+      await failLogins(5);
+
+      const blocked = service.login({ email: ana.email, password: ana.password }, client);
+      await expect(blocked).rejects.toThrow(TooManyAttemptsError);
+      await expect(blocked).rejects.toMatchObject({ retryAfterSeconds: 15 * 60 });
+      expect(sessions.active()).toHaveLength(1);
+    });
+
+    it('al acabar la ventana se puede volver a intentar', async () => {
+      await failLogins(5);
+      clock.advance(10 * 60_000);
+      await expect(failLogin()).rejects.toMatchObject({ retryAfterSeconds: 5 * 60 });
+
+      clock.advance(5 * 60_000);
+      await expect(
+        service.login({ email: ana.email, password: ana.password }, client),
+      ).resolves.toMatchObject({ user: { email: ana.email } });
+    });
+
+    it('un acierto pone a cero los fallos de ese correo desde esa IP', async () => {
+      await failLogins(4);
+      await service.login({ email: ana.email, password: ana.password }, client);
+      // Sin el reinicio, esta segunda tanda llegaría al límite de 5 y acabaría bloqueada.
+      await failLogins(4);
+      await expect(failLogin()).rejects.toThrow(InvalidCredentialsError);
+    });
+
+    it('los fallos desde otra IP no bloquean a quien tiene la cuenta', async () => {
+      await failLogins(5, '203.0.113.9');
+
+      await expect(
+        service.login({ email: ana.email, password: ana.password }, client),
+      ).resolves.toBeDefined();
+    });
+
+    it('tras 50 fallos desde una IP con cualquier correo, esa IP espera', async () => {
+      for (let i = 0; i < 50; i++) {
+        const email = `persona${i}@example.com`;
+        await expect(service.login({ email, password: randomUUID() }, client)).rejects.toThrow(
+          InvalidCredentialsError,
+        );
+      }
+      await expect(
+        service.login({ email: ana.email, password: ana.password }, client),
+      ).rejects.toThrow(TooManyAttemptsError);
+    });
+  });
+
+  describe('límite de registros', () => {
+    it('acepta 10 registros por IP y hora, salgan bien o no; el 11.º espera', async () => {
+      await service.register(ana, client);
+      for (let i = 1; i < 10; i++) {
+        const attempt = service.register({ ...ana, email: `ana${i % 2}@example.com` }, client);
+        await attempt.catch(() => undefined);
+      }
+
+      const eleventh = service.register({ ...ana, email: 'nueva@example.com' }, client);
+      await expect(eleventh).rejects.toThrow(TooManyAttemptsError);
+      await expect(eleventh).rejects.toMatchObject({ retryAfterSeconds: 3600 });
+      await expect(
+        service.register({ ...ana, email: 'nueva@example.com' }, { ...client, ip: '203.0.113.9' }),
+      ).resolves.toBeDefined();
     });
   });
 

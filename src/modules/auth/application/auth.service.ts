@@ -1,6 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { AuthUser, LoginBody, RegisterBody } from '../../../contracts/index.js';
-import { classifyRefreshAttempt } from '../../../domain/index.js';
+import {
+  ATTEMPT_LIMITS,
+  attemptRetryAfterSeconds,
+  classifyRefreshAttempt,
+} from '../../../domain/index.js';
 import { Clock } from '../../../infrastructure/time/clock.js';
 import { AUTH_CONFIG, type AuthConfig } from '../auth.config.js';
 import {
@@ -8,9 +12,11 @@ import {
   EmailTakenError,
   InvalidCredentialsError,
   InvalidSessionError,
+  TooManyAttemptsError,
 } from './auth.errors.js';
 import {
   AccessTokens,
+  AttemptCounter,
   EmailAlreadyRegisteredError,
   PasswordHasher,
   SessionsRepository,
@@ -45,11 +51,20 @@ export class AuthService {
     private readonly sessions: SessionsRepository,
     private readonly passwords: PasswordHasher,
     private readonly accessTokens: AccessTokens,
+    private readonly attempts: AttemptCounter,
     private readonly clock: Clock,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
   async register(body: RegisterBody, client: ClientInfo): Promise<IssuedSession> {
+    const limit = ATTEMPT_LIMITS.registrationsPerIp;
+    const window = await this.attempts.hit(`registro:ip:${clientIp(client)}`, limit.windowMs);
+    // `hit` ya contó este intento: el límite se mide con los anteriores.
+    const retryAfter = attemptRetryAfterSeconds([
+      { window: { ...window, count: window.count - 1 }, limit },
+    ]);
+    if (retryAfter !== null) throw new TooManyAttemptsError(retryAfter);
+
     const passwordHash = await this.passwords.hash(body.password);
     let user: UserRecord;
     try {
@@ -61,17 +76,36 @@ export class AuthService {
     return this.startSession(user, client);
   }
 
+  /**
+   * Abre una sesión con correo y contraseña. Los fallos se cuentan por correo e IP y por IP; al
+   * llegar a un límite, se rechaza sin mirar la contraseña hasta que acabe la ventana.
+   */
   async login(body: LoginBody, client: ClientInfo): Promise<IssuedSession> {
-    const user = await this.users.findByEmail(body.email);
-    if (!user?.passwordHash) {
-      // Igualar el tiempo de respuesta evita descubrir qué correos tienen cuenta.
-      this.dummyHash ??= this.passwords.hash('contraseña-de-relleno');
-      await this.passwords.verify(await this.dummyHash, body.password);
+    const { loginFailuresPerAccountAndIp: perAccount, loginFailuresPerIp: perIp } = ATTEMPT_LIMITS;
+    const ip = clientIp(client);
+    const accountKey = `login:correo-ip:${body.email}|${ip}`;
+    const ipKey = `login:ip:${ip}`;
+
+    const [accountWindow, ipWindow] = await Promise.all([
+      this.attempts.peek(accountKey),
+      this.attempts.peek(ipKey),
+    ]);
+    const retryAfter = attemptRetryAfterSeconds([
+      { window: accountWindow, limit: perAccount },
+      { window: ipWindow, limit: perIp },
+    ]);
+    if (retryAfter !== null) throw new TooManyAttemptsError(retryAfter);
+
+    const user = await this.verifyCredentials(body);
+    if (!user) {
+      await Promise.all([
+        this.attempts.hit(accountKey, perAccount.windowMs),
+        this.attempts.hit(ipKey, perIp.windowMs),
+      ]);
       throw new InvalidCredentialsError();
     }
-    if (!(await this.passwords.verify(user.passwordHash, body.password))) {
-      throw new InvalidCredentialsError();
-    }
+    // El contador por IP no se reinicia: un acierto no borra los fallos con otros correos.
+    await this.attempts.reset(accountKey);
     return this.startSession(user, client);
   }
 
@@ -117,6 +151,18 @@ export class AuthService {
     return toAuthUser(user);
   }
 
+  /** La cuenta si la contraseña es correcta; `null` si no lo es o el correo no tiene cuenta. */
+  private async verifyCredentials(body: LoginBody): Promise<UserRecord | null> {
+    const user = await this.users.findByEmail(body.email);
+    if (!user?.passwordHash) {
+      // Igualar el tiempo de respuesta evita descubrir qué correos tienen cuenta.
+      this.dummyHash ??= this.passwords.hash('contraseña-de-relleno');
+      await this.passwords.verify(await this.dummyHash, body.password);
+      return null;
+    }
+    return (await this.passwords.verify(user.passwordHash, body.password)) ? user : null;
+  }
+
   private async startSession(user: UserRecord, client: ClientInfo): Promise<IssuedSession> {
     const next = this.newSession(user.id, client, this.clock.now());
     const { id } = await this.sessions.create(next.record);
@@ -150,6 +196,11 @@ export class AuthService {
       user: toAuthUser(user),
     };
   }
+}
+
+/** IP del cliente para los contadores. Sin IP conocida, todas comparten uno. */
+function clientIp(client: ClientInfo): string {
+  return client.ip ?? 'desconocida';
 }
 
 function toAuthUser(user: UserRecord): AuthUser {

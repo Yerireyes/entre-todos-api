@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ATTEMPT_LIMITS,
+  attemptRetryAfterSeconds,
   classifyRefreshAttempt,
   REFRESH_REUSE_GRACE_MS,
   type RefreshSessionState,
@@ -49,5 +51,32 @@ describe('classifyRefreshAttempt', () => {
       replacedById: 'nueva',
     };
     expect(classifyRefreshAttempt(rotatedAndExpired, now)).toBe('reused');
+  });
+});
+
+describe('attemptRetryAfterSeconds', () => {
+  const limit = ATTEMPT_LIMITS.loginFailuresPerAccountAndIp;
+
+  it('deja intentar mientras ningún contador llegó a su límite', () => {
+    expect(attemptRetryAfterSeconds([{ window: { count: 4, resetInMs: 60_000 }, limit }])).toBe(
+      null,
+    );
+    expect(attemptRetryAfterSeconds([])).toBe(null);
+  });
+
+  it('al llegar al límite hay que esperar a que acabe la ventana, redondeando hacia arriba', () => {
+    expect(attemptRetryAfterSeconds([{ window: { count: 5, resetInMs: 90_500 }, limit }])).toBe(91);
+  });
+
+  it('con varios contadores agotados, espera al que tarda más; nunca menos de 1 segundo', () => {
+    const perIp = ATTEMPT_LIMITS.loginFailuresPerIp;
+    expect(
+      attemptRetryAfterSeconds([
+        { window: { count: 5, resetInMs: 10_000 }, limit },
+        { window: { count: 50, resetInMs: 600_000 }, limit: perIp },
+        { window: { count: 1, resetInMs: 900_000 }, limit: perIp },
+      ]),
+    ).toBe(600);
+    expect(attemptRetryAfterSeconds([{ window: { count: 9, resetInMs: 0 }, limit }])).toBe(1);
   });
 });

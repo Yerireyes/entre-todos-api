@@ -96,6 +96,7 @@ export const API_ERROR_CODES = [
   'cannot_resolve_penalty',
   'penalty_already_resolved',
   'cannot_adjust_points',
+  'too_many_attempts',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

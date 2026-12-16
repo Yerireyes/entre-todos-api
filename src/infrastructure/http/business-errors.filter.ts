@@ -31,6 +31,7 @@ const STATUS_BY_CODE: Record<ApiErrorCode, HttpStatus> = {
   cannot_resolve_penalty: HttpStatus.FORBIDDEN,
   penalty_already_resolved: HttpStatus.CONFLICT,
   cannot_adjust_points: HttpStatus.FORBIDDEN,
+  too_many_attempts: HttpStatus.TOO_MANY_REQUESTS,
 };
 
 /** Traduce los errores de negocio de todos los módulos a respuestas HTTP con su `code`. */
@@ -39,6 +40,9 @@ export class BusinessErrorsFilter implements ExceptionFilter {
   catch(error: BusinessError, host: ArgumentsHost): void {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
     const statusCode = STATUS_BY_CODE[error.code];
+    if (error.retryAfterSeconds !== undefined) {
+      void reply.header('Retry-After', String(error.retryAfterSeconds));
+    }
     const body: ApiError = { statusCode, code: error.code, message: error.message };
     void reply.status(statusCode).send(body);
   }

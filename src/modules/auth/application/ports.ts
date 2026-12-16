@@ -1,7 +1,8 @@
 /**
  * Puertos del módulo de autenticación. El servicio depende de estas clases abstractas; la
- * infraestructura (Drizzle, node:crypto, jose) las implementa y los tests usan dobles en memoria.
+ * infraestructura (Drizzle, node:crypto, jose, Redis) las implementa y los tests usan dobles en memoria.
  */
+import type { AttemptWindow } from '../../../domain/index.js';
 
 export interface UserRecord {
   id: string;
@@ -76,4 +77,16 @@ export abstract class AccessTokens {
   abstract sign(claims: AccessTokenClaims): Promise<string>;
   /** `null` si el token no es válido, está vencido o no es nuestro. */
   abstract verify(token: string): Promise<AccessTokenClaims | null>;
+}
+
+/**
+ * Contadores de intentos con ventana fija: la ventana empieza con el primer intento y, al acabar,
+ * el contador vuelve a cero.
+ */
+export abstract class AttemptCounter {
+  /** Estado actual del contador, sin sumar nada. */
+  abstract peek(key: string): Promise<AttemptWindow>;
+  /** Suma un intento (abriendo la ventana si es el primero) y devuelve el estado resultante. */
+  abstract hit(key: string, windowMs: number): Promise<AttemptWindow>;
+  abstract reset(key: string): Promise<void>;
 }

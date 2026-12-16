@@ -23,12 +23,12 @@ La API la consumen una PWA (otro dominio en producción) y, más adelante, una a
 
 - ✅ Un XSS no puede llevarse la sesión larga: la cookie no se lee desde JavaScript, y el access token robado caduca en minutos.
 - ✅ Un refresh token robado y usado se detecta y corta todas las sesiones.
+- ✅ La fuerza bruta se frena: 5 logins fallidos por correo e IP o 50 por IP en 15 minutos, y 10 registros por IP y hora, responden 429 con `Retry-After` (contadores en Redis; si Redis cae, se deja pasar).
 - ✅ No hay consulta a la BD por petición; escala horizontalmente con solo compartir `JWT_SECRET`.
 - ⚠️ Un logout no invalida el access token ya emitido: sigue sirviendo hasta que vence (como máximo 15 minutos).
 - ⚠️ La cookie `SameSite=Strict` exige que web y API compartan sitio (`app.dominio` y `api.dominio`). En desarrollo, el proxy de Vite lo resuelve.
 - ⚠️ La app móvil no usa cookies. Cuando llegue, recibirá el refresh token en el cuerpo y lo guardará en el almacenamiento seguro del sistema; se añadirá sin cambiar este flujo.
 - Pendiente:
-  - Limitar intentos de login por IP y correo.
   - Verificar el correo y recuperar la contraseña (requiere envío de correos).
   - Login con Google (tabla `oauth_accounts`).
   - Limpiar las sesiones vencidas desde el worker.

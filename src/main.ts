@@ -17,7 +17,12 @@ async function bootstrap(): Promise<void> {
 
   const env = app.get<Env>(ENV);
   await configureHttp(app);
-  app.enableCors({ origin: env.WEB_ORIGIN.split(','), credentials: true });
+  app.enableCors({
+    origin: env.WEB_ORIGIN.split(','),
+    credentials: true,
+    // El navegador oculta las cabeceras no estándar: el cliente necesita saber cuánto esperar (429).
+    exposedHeaders: ['Retry-After'],
+  });
   app.enableShutdownHooks();
   setupOpenApi(app);
 
