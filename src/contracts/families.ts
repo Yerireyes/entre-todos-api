@@ -1,6 +1,6 @@
 import { MEMBER_ROLES, PERIOD_TYPES, ROLES_WITHOUT_ACCOUNT } from '../domain/index.js';
 import { z } from 'zod';
-import { hexColorSchema, idSchema, timezoneSchema } from './common.js';
+import { displayNameSchema, hexColorSchema, idSchema, timezoneSchema } from './common.js';
 
 /*
  * Los esquemas con `.meta({ id })` se publican con ese nombre en `components.schemas` de
@@ -91,11 +91,6 @@ export const updateFamilySettingsSchema = z.object({
   adultsCanManageCatalog: z.boolean().optional(),
 });
 
-const displayNameSchema = z
-  .string()
-  .trim()
-  .min(2, 'El nombre debe tener al menos 2 caracteres')
-  .max(40, 'El nombre no puede pasar de 40 caracteres');
 const capacityPercentSchema = z
   .int()
   .min(0, 'La capacidad va de 0 a 200')
