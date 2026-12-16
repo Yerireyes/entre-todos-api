@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -21,13 +21,11 @@ import {
 } from '../../../infrastructure/http/api-error-response.js';
 import { CurrentUser, type AuthContext } from '../../auth/http/auth.decorators.js';
 import { FamiliesService } from '../application/families.service.js';
-import { FamiliesErrorsFilter } from './families-errors.filter.js';
 
 @ApiTags('families')
 @ApiBearerAuth()
 @ApiErrorResponse(401, 'Falta el access token o venció')
 @Controller('families')
-@UseFilters(FamiliesErrorsFilter)
 export class FamiliesController {
   constructor(private readonly families: FamiliesService) {}
 

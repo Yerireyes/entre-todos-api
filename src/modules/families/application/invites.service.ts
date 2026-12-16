@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { type BusinessError, FamilyNotFoundError } from '../../../application/errors.js';
 import type { Family, InvitePreview, MemberInvite } from '../../../contracts/index.js';
 import {
   checkCanInvite,
@@ -15,14 +16,12 @@ import { Clock } from '../../../infrastructure/time/clock.js';
 import {
   AccountNotFoundError,
   AlreadyMemberError,
-  FamilyNotFoundError,
   InviteAlreadyUsedError,
   InviteExpiredError,
   InviteNotFoundError,
   MemberHasAccountError,
   MemberInactiveError,
   MemberNotFoundError,
-  type FamiliesError,
 } from './families.errors.js';
 import { requireFamilyAdmin } from './family-access.js';
 import { toFamily } from './family-mappers.js';
@@ -112,13 +111,13 @@ export class InvitesService {
   }
 }
 
-function creationError(violation: InviteCreationViolation): FamiliesError {
+function creationError(violation: InviteCreationViolation): BusinessError {
   return violation === 'member_has_account'
     ? new MemberHasAccountError()
     : new MemberInactiveError();
 }
 
-function inviteError(violation: InviteViolation): FamiliesError {
+function inviteError(violation: InviteViolation): BusinessError {
   switch (violation) {
     case 'invite_not_found':
       return new InviteNotFoundError();

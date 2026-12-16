@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { FamilyNotFoundError } from '../../../application/errors.js';
 import type {
   CreateFamilyBody,
   CreateMemberBody,
@@ -18,7 +19,6 @@ import {
 import {
   AccountNotFoundError,
   AdminRequiresAccountError,
-  FamilyNotFoundError,
   LastAdminError,
   MemberNotFoundError,
 } from './families.errors.js';

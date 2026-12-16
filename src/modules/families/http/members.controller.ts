@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -24,7 +24,6 @@ import {
 import { CurrentUser, type AuthContext } from '../../auth/http/auth.decorators.js';
 import { FamiliesService } from '../application/families.service.js';
 import { InvitesService } from '../application/invites.service.js';
-import { FamiliesErrorsFilter } from './families-errors.filter.js';
 
 /** Miembros de una familia. Gestionarlos es cosa de sus admins. */
 @ApiTags('families')
@@ -32,7 +31,6 @@ import { FamiliesErrorsFilter } from './families-errors.filter.js';
 @ApiErrorResponse(401, 'Falta el access token o venció')
 @ApiErrorResponse(403, '`not_family_admin`: solo un admin de la familia puede hacerlo')
 @Controller('families/:familyId/members')
-@UseFilters(FamiliesErrorsFilter)
 export class MembersController {
   constructor(
     private readonly families: FamiliesService,

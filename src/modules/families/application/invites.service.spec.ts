@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { FamilyNotFoundError } from '../../../application/errors.js';
 import { INVITE_TTL_MS } from '../../../domain/index.js';
 import { hashOpaqueToken } from '../../../infrastructure/security/opaque-token.js';
 import { Clock } from '../../../infrastructure/time/clock.js';
 import {
   AlreadyMemberError,
-  FamilyNotFoundError,
   InviteAlreadyUsedError,
   InviteExpiredError,
   InviteNotFoundError,

@@ -1,0 +1,21 @@
+/**
+ * Errores de negocio compartidos por los módulos. La capa HTTP los traduce a respuestas con un
+ * filtro global (`BusinessErrorsFilter`), que elige el estado a partir del `code`.
+ */
+import type { ApiErrorCode } from '../contracts/index.js';
+
+/** Base de los errores de negocio: su `code` es estable y viaja en la respuesta. */
+export abstract class BusinessError extends Error {
+  abstract readonly code: ApiErrorCode;
+}
+
+/**
+ * La familia no existe o el usuario no es miembro activo. Es el mismo error en los dos casos:
+ * así la API no revela qué familias existen. Lo usa cualquier ruta bajo `/families/:familyId`.
+ */
+export class FamilyNotFoundError extends BusinessError {
+  readonly code = 'family_not_found';
+  constructor() {
+    super('No encontramos esa familia');
+  }
+}
