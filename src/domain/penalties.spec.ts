@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { pickPenalty, shouldTriggerPenalty, type PeriodHistoryEntry } from './penalties.js';
+import {
+  checkPenaltyResolution,
+  pickPenalty,
+  shouldTriggerPenalty,
+  type PeriodHistoryEntry,
+} from './penalties.js';
 
 const miss: PeriodHistoryEntry = { met: false, triggeredPenalty: false };
 const hit: PeriodHistoryEntry = { met: true, triggeredPenalty: false };
@@ -59,5 +64,34 @@ describe('pickPenalty', () => {
 
   it('devuelve null si no hay penitencias activas', () => {
     expect(pickPenalty(null, [])).toBeNull();
+  });
+});
+
+describe('checkPenaltyResolution', () => {
+  const admin = { memberId: 'admin', role: 'admin' as const };
+  const adult = { memberId: 'adult', role: 'adult' as const };
+  const child = { memberId: 'child', role: 'child' as const };
+  const ofChild = { memberId: 'child', status: 'pending' as const };
+
+  it('un adulto la da por cumplida; perdonarla es solo de un admin', () => {
+    expect(checkPenaltyResolution(adult, ofChild, 'done')).toBeNull();
+    expect(checkPenaltyResolution(adult, ofChild, 'forgiven')).toBe('cannot_resolve_penalty');
+    expect(checkPenaltyResolution(admin, ofChild, 'forgiven')).toBeNull();
+  });
+
+  it('un niño no resuelve, y nadie resuelve las suyas (tampoco un admin)', () => {
+    const ofAdult = { memberId: 'adult', status: 'pending' as const };
+    expect(checkPenaltyResolution(child, ofAdult, 'done')).toBe('cannot_resolve_penalty');
+    expect(checkPenaltyResolution(adult, ofAdult, 'done')).toBe('cannot_resolve_penalty');
+    const ofAdmin = { memberId: 'admin', status: 'pending' as const };
+    expect(checkPenaltyResolution(admin, ofAdmin, 'forgiven')).toBe('cannot_resolve_penalty');
+  });
+
+  it('una penitencia ya resuelta no se vuelve a resolver', () => {
+    for (const status of ['done', 'forgiven'] as const) {
+      expect(checkPenaltyResolution(admin, { memberId: 'child', status }, 'done')).toBe(
+        'penalty_already_resolved',
+      );
+    }
   });
 });

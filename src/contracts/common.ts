@@ -85,6 +85,9 @@ export const API_ERROR_CODES = [
   'task_log_not_found',
   'cannot_review_task_log',
   'task_log_already_reviewed',
+  'penalty_assignment_not_found',
+  'cannot_resolve_penalty',
+  'penalty_already_resolved',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

@@ -123,4 +123,5 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Invitaciones para que un miembro reclame su perfil con su cuenta, sin perder su historial
 - [x] Catálogo de cada familia: ver, crear tareas propias, editar puntos y desactivar
 - [x] Registro de tareas (propias y de otros), aprobación de las de niños y progreso del periodo
+- [x] Penitencias asignadas: verlas y darlas por cumplidas o perdonarlas
 - [ ] Notificaciones push · Row-Level Security

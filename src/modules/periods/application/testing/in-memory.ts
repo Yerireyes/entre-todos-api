@@ -7,6 +7,13 @@ import type { PageCursor } from '../../../../contracts/index.js';
 import type { PeriodBounds } from '../../../../domain/index.js';
 import { Clock } from '../../../../infrastructure/time/clock.js';
 import {
+  PenaltyAssignmentsRepository,
+  type PenaltyAssignmentFilter,
+  type PenaltyAssignmentRecord,
+  type PenaltyResolutionChange,
+  type PenaltyResolutionGuard,
+} from '../penalties.ports.js';
+import {
   FamilyContextReader,
   PeriodPointsReader,
   TaskLogsRepository,
@@ -104,7 +111,70 @@ export class InMemoryPeriodPoints extends PeriodPointsReader {
   }
 }
 
+type StoredAssignment = PenaltyAssignmentRecord & { familyId: string };
+
+export class InMemoryPenaltyAssignments extends PenaltyAssignmentsRepository {
+  rows: StoredAssignment[] = [];
+
+  add(familyId: string, data: Partial<PenaltyAssignmentRecord> & { memberId: string }) {
+    const row: StoredAssignment = {
+      id: randomUUID(),
+      familyId,
+      penalty: { id: randomUUID(), name: 'Lavar el auto', description: null },
+      ruleName: 'Dos seguidas',
+      period: null,
+      status: 'pending',
+      dueAt: null,
+      resolvedAt: null,
+      resolvedByMemberId: null,
+      note: null,
+      createdAt: new Date(),
+      ...data,
+    };
+    this.rows.push(row);
+    return row;
+  }
+
+  async list(
+    familyId: string,
+    filter: PenaltyAssignmentFilter,
+    after: PageCursor | null,
+    limit: number,
+  ) {
+    return this.rows
+      .filter(
+        (row) =>
+          row.familyId === familyId &&
+          (!filter.status || row.status === filter.status) &&
+          (!filter.memberId || row.memberId === filter.memberId),
+      )
+      .toSorted((a, b) => compareDesc(createdPosition(a), createdPosition(b)))
+      .filter((row) => !after || compareDesc(createdPosition(row), after) > 0)
+      .slice(0, limit)
+      .map(withoutFamily);
+  }
+
+  async resolve(
+    familyId: string,
+    assignmentId: string,
+    guard: PenaltyResolutionGuard,
+    change: PenaltyResolutionChange,
+  ) {
+    const row = this.rows.find((r) => r.familyId === familyId && r.id === assignmentId);
+    if (!row) return null;
+    guard(structuredClone(row));
+    Object.assign(row, change);
+    return withoutFamily(row);
+  }
+}
+
+function withoutFamily<T extends { familyId: string }>(row: T): Omit<T, 'familyId'> {
+  const { familyId: _, ...rest } = row;
+  return structuredClone(rest);
+}
+
 const position = (log: TaskLogRecord): PageCursor => ({ at: log.doneAt, id: log.id });
+const createdPosition = (row: StoredAssignment): PageCursor => ({ at: row.createdAt, id: row.id });
 
 /** Orden del historial: `at` y luego `id`, de mayor a menor (como Postgres). */
 function compareDesc(a: PageCursor, b: PageCursor): number {

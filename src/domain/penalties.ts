@@ -1,4 +1,5 @@
-import type { PenaltyRuleMode } from './enums.js';
+import type { PenaltyAssignmentStatus, PenaltyRuleMode } from './enums.js';
+import { canResolvePenalty, type Actor, type PenaltyResolution } from './permissions.js';
 
 export interface PenaltyRule {
   mode: PenaltyRuleMode;
@@ -73,4 +74,22 @@ export function validateRule(rule: PenaltyRule): void {
       throw new RangeError('windowPeriods debe ser un entero >= missesRequired');
     }
   }
+}
+
+export type PenaltyResolutionViolation = 'cannot_resolve_penalty' | 'penalty_already_resolved';
+
+/**
+ * Resolver una penitencia asignada: un adulto la da por cumplida y solo un admin la perdona
+ * (`canResolvePenalty`). Nadie resuelve las suyas, y una penitencia se resuelve una sola vez.
+ */
+export function checkPenaltyResolution(
+  actor: Actor,
+  assignment: { memberId: string; status: PenaltyAssignmentStatus },
+  resolution: PenaltyResolution,
+): PenaltyResolutionViolation | null {
+  if (assignment.memberId === actor.memberId || !canResolvePenalty(actor, resolution)) {
+    return 'cannot_resolve_penalty';
+  }
+  if (assignment.status !== 'pending') return 'penalty_already_resolved';
+  return null;
 }
