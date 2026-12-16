@@ -51,19 +51,31 @@ const updatedAt = () =>
 /** Rol con el que trabaja la API (migración 0005). Las políticas se le aplican a él. */
 export const apiRole = pgRole('entre_todos_app').existing();
 
+/**
+ * Rol al que cambia `asSystem` (migración 0008) donde el usuario aún no pertenece a la familia:
+ * crearla o aceptar una invitación. Ve todas las filas por su propia política, sin `BYPASSRLS`.
+ */
+export const systemRole = pgRole('entre_todos_system').existing();
+
 /** Familias en las que el usuario de la petición es miembro activo (migración 0006). */
 const myFamilyIds = sql`(select app.my_family_ids())`;
+
+/** El rol de sistema ve y escribe todas las filas de la tabla. */
+const systemAccess = () =>
+  pgPolicy('sistema', { to: systemRole, using: sql`true`, withCheck: sql`true` });
 
 /**
  * La API solo ve y solo escribe filas de las familias del usuario de la petición: aunque una
  * consulta olvide filtrar por familia, la base de datos no devuelve filas ajenas.
  */
-const onlyMyFamilies = (familyId: AnyPgColumn) =>
+const onlyMyFamilies = (familyId: AnyPgColumn) => [
   pgPolicy('solo_mis_familias', {
     to: apiRole,
     using: sql`${familyId} in ${myFamilyIds}`,
     withCheck: sql`${familyId} in ${myFamilyIds}`,
-  });
+  }),
+  systemAccess(),
+];
 
 // ─── Enums ──────────────────────────────────────────────────────────────────
 
@@ -153,7 +165,7 @@ export const families = pgTable(
   (t) => [
     check('families_week_starts_on_check', sql`${t.weekStartsOn} between 0 and 6`),
     check('families_target_points_check', sql`${t.targetPoints} >= 0`),
-    onlyMyFamilies(t.id),
+    ...onlyMyFamilies(t.id),
   ],
 );
 
@@ -185,7 +197,7 @@ export const members = pgTable(
     unique('members_family_user_key').on(t.familyId, t.userId),
     check('members_capacity_percent_check', sql`${t.capacityPercent} between 0 and 200`),
     check('members_target_points_check', sql`${t.targetPoints} >= 0`),
-    onlyMyFamilies(t.familyId),
+    ...onlyMyFamilies(t.familyId),
   ],
 );
 
@@ -212,6 +224,7 @@ export const memberInvites = pgTable(
       using: sql`exists (select 1 from ${members} where ${members.id} = ${t.memberId} and ${members.familyId} in ${myFamilyIds})`,
       withCheck: sql`exists (select 1 from ${members} where ${members.id} = ${t.memberId} and ${members.familyId} in ${myFamilyIds})`,
     }),
+    systemAccess(),
   ],
 );
 
@@ -228,7 +241,7 @@ export const taskCategories = pgTable(
     icon: text(),
     sortOrder: smallint().notNull().default(0),
   },
-  (t) => [unique().on(t.familyId, t.name), onlyMyFamilies(t.familyId)],
+  (t) => [unique().on(t.familyId, t.name), ...onlyMyFamilies(t.familyId)],
 );
 
 export const tasks = pgTable(
@@ -257,7 +270,7 @@ export const tasks = pgTable(
     // Dos tareas con el mismo nombre serían indistinguibles al registrarlas.
     uniqueIndex('tasks_family_name_lower_key').on(t.familyId, sql`lower(${t.name})`),
     check('tasks_points_check', sql`${t.points} between 1 and 100`),
-    onlyMyFamilies(t.familyId),
+    ...onlyMyFamilies(t.familyId),
   ],
 );
 
@@ -298,7 +311,7 @@ export const taskLogs = pgTable(
     // (Postgres recorre el índice al revés para el orden descendente).
     index('task_logs_family_history_idx').on(t.familyId, t.doneAt, t.id),
     check('task_logs_points_awarded_check', sql`${t.pointsAwarded} >= 0`),
-    onlyMyFamilies(t.familyId),
+    ...onlyMyFamilies(t.familyId),
   ],
 );
 
@@ -325,7 +338,7 @@ export const pointAdjustments = pgTable(
     // Historial de la familia, paginado por (effectiveAt, id) del más reciente al más antiguo.
     index('point_adjustments_family_history_idx').on(t.familyId, t.effectiveAt, t.id),
     check('point_adjustments_points_check', sql`${t.points} <> 0`),
-    onlyMyFamilies(t.familyId),
+    ...onlyMyFamilies(t.familyId),
   ],
 );
 
@@ -345,7 +358,7 @@ export const penalties = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.familyId), onlyMyFamilies(t.familyId)],
+  (t) => [index().on(t.familyId), ...onlyMyFamilies(t.familyId)],
 );
 
 export const penaltyRules = pgTable(
@@ -372,7 +385,7 @@ export const penaltyRules = pgTable(
       'penalty_rules_window_check',
       sql`${t.mode} <> 'window' or ${t.windowPeriods} >= ${t.missesRequired}`,
     ),
-    onlyMyFamilies(t.familyId),
+    ...onlyMyFamilies(t.familyId),
   ],
 );
 
@@ -398,7 +411,7 @@ export const periodResults = pgTable(
     // Hace idempotente el cierre: si el job se repite, no se duplica nada.
     unique('period_results_member_period_key').on(t.memberId, t.periodStart),
     index().on(t.familyId, t.periodStart),
-    onlyMyFamilies(t.familyId),
+    ...onlyMyFamilies(t.familyId),
   ],
 );
 
@@ -428,6 +441,6 @@ export const penaltyAssignments = pgTable(
     index().on(t.familyId, t.status),
     index().on(t.memberId),
     unique('penalty_assignments_rule_period_key').on(t.ruleId, t.periodResultId),
-    onlyMyFamilies(t.familyId),
+    ...onlyMyFamilies(t.familyId),
   ],
 );

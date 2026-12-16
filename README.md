@@ -52,13 +52,13 @@ flowchart LR
 
 ## Stack
 
-| Capa                      | Tecnología                                                          |
-| ------------------------- | ------------------------------------------------------------------- |
-| API                       | NestJS 12 (Fastify) · Zod 4 · OpenAPI · pino                        |
-| Trabajos en segundo plano | BullMQ 6 · Redis                                                    |
-| Base de datos             | PostgreSQL 18 · Drizzle ORM (migraciones SQL versionadas)           |
-| Calidad                   | TypeScript 6 estricto · Vitest · oxlint · Prettier · GitHub Actions |
-| Despliegue                | Docker (imagen única para API y worker)                             |
+| Capa                      | Tecnología                                                                  |
+| ------------------------- | --------------------------------------------------------------------------- |
+| API                       | NestJS 12 (Fastify) · Zod 4 · OpenAPI · pino                                |
+| Trabajos en segundo plano | BullMQ 6 · Redis                                                            |
+| Base de datos             | PostgreSQL 18 · Drizzle ORM (migraciones SQL versionadas)                   |
+| Calidad                   | TypeScript 6 estricto · Vitest · oxlint · Prettier · GitHub Actions         |
+| Despliegue                | Docker (imagen única) · Railway · Neon · Redis Cloud (`docs/despliegue.md`) |
 
 ## Estructura
 
@@ -128,4 +128,5 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Historial de periodos cerrados: metas, puntos y penitencias de cada miembro
 - [x] Ajustes de puntos: bonos y descuentos de un admin, con su motivo
 - [x] Row-Level Security: la base de datos aísla cada familia aunque una consulta olvide filtrar (ADR 0006)
+- [ ] Despliegue en producción con release automático (ADR 0010)
 - [ ] Notificaciones push

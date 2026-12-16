@@ -4,6 +4,8 @@
 # API:          docker run entre-todos-api
 # Worker:       docker run entre-todos-api node dist/worker.js
 # Migraciones:  docker run entre-todos-api node dist/infrastructure/database/migrate.js
+#               (con API_DATABASE_URL, también deja listo el usuario restringido de la API)
+# Despliegue en Railway: docs/despliegue.md
 
 FROM node:24-alpine AS base
 ENV PNPM_HOME=/pnpm

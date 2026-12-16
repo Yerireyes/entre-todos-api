@@ -12,6 +12,9 @@ jobs:
   release-please:
     name: release-please
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       # Con un PAT propio: lo que crea el GITHUB_TOKEN no dispara otros workflows, así que el
       # PR de release no pasaría los checks y el release no lanzaría el despliegue.
@@ -32,3 +35,30 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           TAG: ${{ steps.release.outputs.tag_name }}
         run: gh release upload "$TAG" openapi.json --clobber
+
+  # Producción solo cambia con un release (docs/despliegue.md). Los servicios de Railway no están
+  # conectados al repositorio: se despliegan desde aquí con la CLI, que sube el código y Railway
+  # construye la imagen con el Dockerfile. La API aplica las migraciones antes de arrancar
+  # (pre-deploy), así que va primero.
+  deploy:
+    name: Despliegue en Railway
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    runs-on: ubuntu-latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - if: ${{ env.RAILWAY_TOKEN == '' }}
+        run: echo "::warning::Falta el secreto RAILWAY_TOKEN; no se despliega."
+      - if: ${{ env.RAILWAY_TOKEN != '' }}
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      - if: ${{ env.RAILWAY_TOKEN != '' }}
+        run: npm install --global @railway/cli
+      - if: ${{ env.RAILWAY_TOKEN != '' }}
+        name: API (aplica las migraciones antes de arrancar)
+        run: railway up --service api --ci
+      - if: ${{ env.RAILWAY_TOKEN != '' }}
+        name: Worker
+        run: railway up --service worker --ci
