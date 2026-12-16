@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.11.0...v0.12.0) (2026-12-16)
+
+
+### Nuevas funcionalidades
+
+* **deploy:** despliegue en railway con neon y redis cloud [API-DEP-0020] ([#33](https://github.com/Yerireyes/entre-todos-api/issues/33)) ([db683aa](https://github.com/Yerireyes/entre-todos-api/commit/db683aa863a20bc73694bd026d60903e460228eb))
+
 ## [0.11.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.10.0...v0.11.0) (2026-12-16)
 
 
