@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PageCursor } from '../../../../contracts/index.js';
 import type { PeriodBounds } from '../../../../domain/index.js';
+import { ClosedPeriodsReader, type MemberResultRecord } from '../closed-periods.ports.js';
 import { Clock } from '../../../../infrastructure/time/clock.js';
 import {
   PenaltyAssignmentsRepository,
@@ -108,6 +109,33 @@ export class InMemoryPeriodPoints extends PeriodPointsReader {
   async load(_familyId: string, period: PeriodBounds) {
     this.requested.push(period);
     return structuredClone(this.data);
+  }
+}
+
+export class InMemoryClosedPeriods extends ClosedPeriodsReader {
+  /** Resultados por familia; los periodos se deducen de ellos. */
+  results: Array<MemberResultRecord & { familyId: string; periodEnd: Date }> = [];
+
+  async listPeriods(familyId: string, before: Date | null, limit: number) {
+    const periods = new Map<number, PeriodBounds>();
+    for (const r of this.results) {
+      if (r.familyId === familyId && (!before || r.periodStart < before)) {
+        periods.set(r.periodStart.getTime(), { start: r.periodStart, end: r.periodEnd });
+      }
+    }
+    return [...periods.values()]
+      .toSorted((a, b) => b.start.getTime() - a.start.getTime())
+      .slice(0, limit);
+  }
+
+  async listResults(familyId: string, periodStarts: Date[]) {
+    const starts = new Set(periodStarts.map((d) => d.getTime()));
+    return this.results
+      .filter((r) => r.familyId === familyId && starts.has(r.periodStart.getTime()))
+      .map((r) => {
+        const { familyId: _, periodEnd: __, ...record } = r;
+        return structuredClone(record);
+      });
   }
 }
 
