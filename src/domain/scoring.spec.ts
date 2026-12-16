@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeMemberTargets,
+  computePeriodProgress,
   distributeByCapacity,
   evaluatePeriod,
   sumPointsByMember,
@@ -85,6 +86,27 @@ describe('evaluatePeriod', () => {
       { memberId: 'a', targetPoints: 25, earnedPoints: 25, met: true },
       { memberId: 'b', targetPoints: 20, earnedPoints: 5, met: false },
       { memberId: 'c', targetPoints: 0, earnedPoints: 0, met: true },
+    ]);
+  });
+});
+
+describe('computePeriodProgress', () => {
+  it('meta por capacidad, solo cuenta lo aprobado y separa lo pendiente', () => {
+    const progress = computePeriodProgress(
+      70,
+      [
+        { memberId: 'mama', capacityPercent: 100, targetPoints: null },
+        { memberId: 'nino', capacityPercent: 40, targetPoints: null },
+      ],
+      [
+        { memberId: 'mama', points: 30 },
+        { memberId: 'mama', points: 25 },
+      ],
+      [{ memberId: 'nino', points: 4 }],
+    );
+    expect(progress).toEqual([
+      { memberId: 'mama', targetPoints: 50, earnedPoints: 55, pendingPoints: 0, met: true },
+      { memberId: 'nino', targetPoints: 20, earnedPoints: 0, pendingPoints: 4, met: false },
     ]);
   });
 });

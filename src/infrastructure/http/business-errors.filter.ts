@@ -21,6 +21,12 @@ const STATUS_BY_CODE: Record<ApiErrorCode, HttpStatus> = {
   task_not_found: HttpStatus.NOT_FOUND,
   category_not_found: HttpStatus.UNPROCESSABLE_ENTITY,
   task_name_taken: HttpStatus.CONFLICT,
+  cannot_log_for_member: HttpStatus.FORBIDDEN,
+  task_inactive: HttpStatus.CONFLICT,
+  log_outside_period: HttpStatus.UNPROCESSABLE_ENTITY,
+  task_log_not_found: HttpStatus.NOT_FOUND,
+  cannot_review_task_log: HttpStatus.FORBIDDEN,
+  task_log_already_reviewed: HttpStatus.CONFLICT,
 };
 
 /** Traduce los errores de negocio de todos los módulos a respuestas HTTP con su `code`. */

@@ -4,4 +4,6 @@ export * from './common.js';
 export * from './families.js';
 export * from './health.js';
 export * from './penalties.js';
+export * from './periods.js';
+export * from './task-logs.js';
 export * from './tasks.js';

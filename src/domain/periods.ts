@@ -61,6 +61,25 @@ export function getPeriodContaining(instant: Date, config: PeriodConfig): Period
   return { start: new Date(start.getTime()), end: new Date(end.getTime()) };
 }
 
+/** Campos de una familia que definen sus periodos. */
+export interface FamilyPeriodFields {
+  periodType: PeriodType;
+  timezone: string;
+  weekStartsOn: WeekStartsOn;
+  periodAnchor: Date | null;
+  createdAt: Date;
+}
+
+/** Configuración de periodos de una familia. Sin ancla, los quincenales cuentan desde su creación. */
+export function familyPeriodConfig(family: FamilyPeriodFields): PeriodConfig {
+  return {
+    type: family.periodType,
+    timezone: family.timezone,
+    weekStartsOn: family.weekStartsOn,
+    anchor: family.periodAnchor ?? family.createdAt,
+  };
+}
+
 /** El último periodo ya terminado antes del que contiene `instant`. */
 export function getPreviousPeriod(instant: Date, config: PeriodConfig): PeriodBounds {
   const current = getPeriodContaining(instant, config);

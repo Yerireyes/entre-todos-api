@@ -15,6 +15,13 @@
       "when": 1797379519130,
       "tag": "0001_tareas_nombre_unico",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797382015900,
+      "tag": "0002_historial_de_registros",
+      "breakpoints": true
     }
   ]
 }

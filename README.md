@@ -122,5 +122,5 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Miembros: altas sin cuenta, edición y bajas, con al menos un admin siempre
 - [x] Invitaciones para que un miembro reclame su perfil con su cuenta, sin perder su historial
 - [x] Catálogo de cada familia: ver, crear tareas propias, editar puntos y desactivar
-- [ ] Registro de tareas (propias y de otros) y progreso del periodo
+- [x] Registro de tareas (propias y de otros), aprobación de las de niños y progreso del periodo
 - [ ] Notificaciones push · Row-Level Security

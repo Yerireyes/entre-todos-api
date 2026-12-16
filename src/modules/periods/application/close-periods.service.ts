@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   computeMemberTargets,
   evaluatePeriod,
+  familyPeriodConfig,
   getPreviousPeriod,
   pickPenalty,
   shouldTriggerPenalty,
@@ -72,12 +73,7 @@ export class ClosePeriodsService {
   }
 
   private async closeFamilyPeriod(family: FamilyPeriodSettings, now: Date) {
-    const period = getPreviousPeriod(now, {
-      type: family.periodType,
-      timezone: family.timezone,
-      weekStartsOn: family.weekStartsOn,
-      anchor: family.periodAnchor ?? family.createdAt,
-    });
+    const period = getPreviousPeriod(now, familyPeriodConfig(family));
     // La familia no existía durante ese periodo.
     if (family.createdAt >= period.end) return null;
 

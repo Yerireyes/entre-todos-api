@@ -10,7 +10,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { FamiliesModule } from './modules/families/families.module.js';
 import { HealthModule } from './modules/health/health.module.js';
-import { PeriodsModule } from './modules/periods/periods.module.js';
+import { PeriodsApiModule } from './modules/periods/periods-api.module.js';
 
 /** Módulo raíz del proceso HTTP. */
 @Module({
@@ -23,8 +23,8 @@ import { PeriodsModule } from './modules/periods/periods.module.js';
     HealthModule,
     CatalogModule,
     FamiliesModule,
-    PeriodsModule,
-    // Próximos: MembersModule, TasksModule, TaskLogsModule, PenaltiesModule
+    PeriodsApiModule,
+    // Próximos: PenaltiesModule
   ],
   providers: [
     // Valida cada parámetro con el esquema declarado en su decorador: @Body({ schema }).
