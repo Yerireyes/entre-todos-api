@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from './config/config.module.js';
+import { DatabaseContextInterceptor } from './infrastructure/database/database-context.interceptor.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
 import { BusinessErrorsFilter } from './infrastructure/http/business-errors.filter.js';
 import { createValidationPipe } from './infrastructure/http/validation.js';
@@ -17,7 +18,8 @@ import { PeriodsApiModule } from './modules/periods/periods-api.module.js';
   imports: [
     ConfigModule,
     LoggingModule,
-    DatabaseModule,
+    // Rol restringido y contexto por petición: Row-Level Security (ADR 0006).
+    DatabaseModule.forRoot({ restricted: true }),
     QueueModule,
     AuthModule,
     HealthModule,
@@ -31,6 +33,8 @@ import { PeriodsApiModule } from './modules/periods/periods-api.module.js';
     { provide: APP_PIPE, useFactory: createValidationPipe },
     // Traduce los errores de negocio de cualquier módulo (`BusinessError`) a su estado HTTP.
     { provide: APP_FILTER, useClass: BusinessErrorsFilter },
+    // Cada petición autenticada corre en una transacción con su `app.user_id`.
+    { provide: APP_INTERCEPTOR, useClass: DatabaseContextInterceptor },
   ],
 })
 export class AppModule {}
