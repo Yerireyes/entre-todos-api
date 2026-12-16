@@ -36,6 +36,13 @@
       "when": 1797441263075,
       "tag": "0004_sesiones_por_vencimiento",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797442543521,
+      "tag": "0005_rol_de_la_api",
+      "breakpoints": true
     }
   ]
 }

@@ -11,7 +11,8 @@ import { PeriodsWorkerModule } from './modules/periods/periods-worker.module.js'
   imports: [
     ConfigModule,
     LoggingModule,
-    DatabaseModule,
+    // Sin rol restringido: el worker trabaja con todas las familias.
+    DatabaseModule.forRoot({ restricted: false }),
     QueueModule,
     PeriodsWorkerModule,
     AuthWorkerModule,
