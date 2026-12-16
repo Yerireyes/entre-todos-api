@@ -3,6 +3,11 @@ import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { loadDotEnv } from '../../src/config/load-env.js';
 import type { AttemptWindow } from '../../src/domain/index.js';
+import {
+  createDb,
+  type Database,
+  type DbConnection,
+} from '../../src/infrastructure/database/client.js';
 import { configureHttp } from '../../src/infrastructure/http/configure-http.js';
 import { AttemptCounter } from '../../src/modules/auth/application/ports.js';
 
@@ -43,6 +48,24 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<NestF
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   return app;
+}
+
+let owner: DbConnection | undefined;
+
+/**
+ * Conexión como dueño de las tablas, sin Row-Level Security, para preparar y comprobar datos
+ * directamente en la base de datos (como hace el worker). Lo que se prueba por HTTP sigue
+ * pasando por el rol de la API y sus políticas. `setup.ts` la cierra al acabar cada archivo.
+ */
+export function ownerDb(): Database {
+  loadDotEnv();
+  owner ??= createDb(process.env.DATABASE_URL!, { max: 4 });
+  return owner.db;
+}
+
+export async function closeOwnerDb(): Promise<void> {
+  await owner?.close();
+  owner = undefined;
 }
 
 /** Correo único por ejecución, para no chocar con datos de corridas anteriores. */

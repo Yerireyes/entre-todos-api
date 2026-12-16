@@ -11,17 +11,16 @@ import type {
   MemberInvite,
 } from '../../src/contracts/index.js';
 import type { Database } from '../../src/infrastructure/database/client.js';
-import { DATABASE } from '../../src/infrastructure/database/database.module.js';
 import { hashOpaqueToken } from '../../src/infrastructure/security/opaque-token.js';
 import { memberInvites, members } from '../../src/infrastructure/database/schema.js';
-import { createTestApp, uniqueEmail } from './app.js';
+import { createTestApp, ownerDb, uniqueEmail } from './app.js';
 
 let app: NestFastifyApplication;
 let db: Database;
 
 beforeAll(async () => {
   app = await createTestApp();
-  db = app.get<Database>(DATABASE);
+  db = ownerDb();
 });
 afterAll(async () => {
   await app?.close();

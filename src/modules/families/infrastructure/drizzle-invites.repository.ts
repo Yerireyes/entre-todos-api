@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Database } from '../../../infrastructure/database/client.js';
 import { DATABASE } from '../../../infrastructure/database/database.module.js';
 import { isUniqueViolation } from '../../../infrastructure/database/errors.js';
+import { asSystem } from '../../../infrastructure/database/request-context.js';
 import { families, memberInvites, members } from '../../../infrastructure/database/schema.js';
 import {
   InvitesRepository,
@@ -42,14 +43,20 @@ export class DrizzleInvitesRepository extends InvitesRepository {
     });
   }
 
+  /**
+   * Sin RLS: quien abre una invitación todavía no es miembro de esa familia. El token (256 bits,
+   * solo se guarda su hash) es la credencial que da acceso a esta única invitación.
+   */
   async findByTokenHash(tokenHash: string): Promise<InviteRecord | null> {
-    const [invite] = await this.db
-      .select(inviteColumns)
-      .from(memberInvites)
-      .innerJoin(members, eq(members.id, memberInvites.memberId))
-      .innerJoin(families, eq(families.id, members.familyId))
-      .where(eq(memberInvites.tokenHash, tokenHash))
-      .limit(1);
+    const [invite] = await asSystem(this.db, (tx) =>
+      tx
+        .select(inviteColumns)
+        .from(memberInvites)
+        .innerJoin(members, eq(members.id, memberInvites.memberId))
+        .innerJoin(families, eq(families.id, members.familyId))
+        .where(eq(memberInvites.tokenHash, tokenHash))
+        .limit(1),
+    );
     return invite ?? null;
   }
 
@@ -59,7 +66,9 @@ export class DrizzleInvitesRepository extends InvitesRepository {
     now: Date,
     guard: InviteAcceptanceGuard,
   ): Promise<{ familyId: string } | null> {
-    return this.db.transaction(async (tx) => {
+    // Sin RLS, por lo mismo que `findByTokenHash`: quien acepta aún no es miembro. El servicio
+    // ya comprobó el token; aquí solo se usa el id de esa invitación.
+    return asSystem(this.db, async (tx) => {
       // Bloquea la invitación y su miembro: otra aceptación simultánea espera aquí y, al
       // seguir, ve la invitación ya usada.
       const [invite] = await tx

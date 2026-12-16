@@ -9,16 +9,15 @@ import {
   DEFAULT_TASKS,
 } from '../../src/domain/index.js';
 import type { Database } from '../../src/infrastructure/database/client.js';
-import { DATABASE } from '../../src/infrastructure/database/database.module.js';
 import { families, members } from '../../src/infrastructure/database/schema.js';
-import { createTestApp, uniqueEmail } from './app.js';
+import { createTestApp, ownerDb, uniqueEmail } from './app.js';
 
 let app: NestFastifyApplication;
 let db: Database;
 
 beforeAll(async () => {
   app = await createTestApp();
-  db = app.get<Database>(DATABASE);
+  db = ownerDb();
 });
 afterAll(async () => {
   await app?.close();
