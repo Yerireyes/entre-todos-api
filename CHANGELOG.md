@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/Yerireyes/entre-todos-api/compare/v0.12.1...v0.12.2) (2026-12-17)
+
+
+### Correcciones
+
+* **deploy:** esperar a que la versión nueva responda tras desplegar [API-DEP-0022] ([#37](https://github.com/Yerireyes/entre-todos-api/issues/37)) ([579492a](https://github.com/Yerireyes/entre-todos-api/commit/579492ac8685bbce2d7cf79a7a701970523b84a9))
+
 ## [0.12.1](https://github.com/Yerireyes/entre-todos-api/compare/v0.12.0...v0.12.1) (2026-12-16)
 
 
