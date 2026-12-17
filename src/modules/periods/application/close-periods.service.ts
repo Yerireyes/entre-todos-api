@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
+  applyDueChange,
   computeMemberTargets,
   evaluatePeriod,
-  familyPeriodConfig,
-  getPreviousPeriod,
   pickPenalty,
+  previousFamilyPeriod,
   shouldTriggerPenalty,
   sumPointsByMember,
 } from '../../../domain/index.js';
@@ -35,6 +35,9 @@ export interface ClosePeriodsSummary {
  *
  * Se ejecuta cada hora porque cada familia tiene su zona horaria. Es idempotente: un periodo
  * ya cerrado se ignora, así que repetir el job no duplica nada.
+ *
+ * Tras cerrar, aplica el cambio de configuración programado que ya esté en vigor: así el
+ * periodo que termina se cierra siempre con las reglas con las que empezó.
  */
 @Injectable()
 export class ClosePeriodsService {
@@ -64,6 +67,14 @@ export class ClosePeriodsService {
           summary.resultsSaved += saved.resultsSaved;
           summary.penaltiesAssigned += saved.penaltiesAssigned;
         }
+        const applied = applyDueChange(family, now);
+        if (applied) {
+          await this.repository.applyPendingChange(
+            family.id,
+            family.pendingChange!.effectiveFrom,
+            applied,
+          );
+        }
       } catch (error) {
         summary.failedFamilyIds.push(family.id);
         this.logger.error(`No se pudo cerrar el periodo de la familia ${family.id}`, error);
@@ -73,20 +84,26 @@ export class ClosePeriodsService {
   }
 
   private async closeFamilyPeriod(family: FamilyPeriodSettings, now: Date) {
-    const period = getPreviousPeriod(now, familyPeriodConfig(family));
-    // La familia no existía durante ese periodo.
-    if (family.createdAt >= period.end) return null;
+    const period = previousFamilyPeriod(family, now);
+    // La familia no existía durante ese periodo, o es de una configuración ya sustituida (y se
+    // cerró antes de aplicar el cambio).
+    if (!period || family.createdAt >= period.end) return null;
 
     const context = await this.repository.loadContext(family.id, period, MAX_HISTORY);
     if (context.alreadyClosed) return null;
 
-    const targets = computeMemberTargets(family.targetPoints, context.members);
+    const targets = computeMemberTargets(period.targetPoints, context.members, period.share);
     const outcomes = evaluatePeriod(targets, sumPointsByMember(context.earned));
     const penalties = outcomes
       .filter((outcome) => !outcome.met)
       .flatMap((outcome) => this.penaltiesFor(outcome.memberId, context));
 
-    return this.repository.saveClosure({ familyId: family.id, period, outcomes, penalties });
+    return this.repository.saveClosure({
+      familyId: family.id,
+      period: { start: period.start, end: period.end },
+      outcomes,
+      penalties,
+    });
   }
 
   private penaltiesFor(memberId: string, context: PeriodContext): PenaltyToAssign[] {

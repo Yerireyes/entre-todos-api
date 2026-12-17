@@ -5,7 +5,7 @@
 import type { PageCursor } from '../../../contracts/index.js';
 import type {
   Actor,
-  FamilyPeriodFields,
+  FamilyPeriodState,
   FamilySettings,
   MemberRole,
   MemberTargetInput,
@@ -15,10 +15,9 @@ import type {
 } from '../../../domain/index.js';
 
 /** La familia vista por uno de sus miembros activos: con qué rol actúa y sus reglas. */
-export interface FamilyContext extends FamilyPeriodFields {
+export interface FamilyContext extends FamilyPeriodState {
   actor: Actor;
   settings: FamilySettings;
-  targetPoints: number | null;
 }
 
 export abstract class FamilyContextReader {

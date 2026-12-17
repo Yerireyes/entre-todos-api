@@ -4,11 +4,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_FAMILY_SETTINGS } from '../../../../domain/index.js';
+import { Clock } from '../../../../infrastructure/time/clock.js';
 import {
   AccountsReader,
   FamiliesRepository,
   InvitesRepository,
   UserAlreadyInFamilyError,
+  type FamilyPatch,
+  type FamilyRecord,
   type FamilyWithMembers,
   type InviteAcceptanceGuard,
   type MemberPatch,
@@ -36,6 +39,9 @@ export class InMemoryFamilies extends FamiliesRepository {
       ...data,
       id: randomUUID(),
       settings: { ...DEFAULT_FAMILY_SETTINGS },
+      periodAnchor: null,
+      periodsSince: null,
+      pendingChange: null,
       createdAt,
       members: [],
     };
@@ -66,6 +72,16 @@ export class InMemoryFamilies extends FamiliesRepository {
     const member = this.member(data);
     this.rows.find((f) => f.id === familyId)!.members.push(member);
     return structuredClone(member);
+  }
+
+  async updateFamily(familyId: string, decide: (current: FamilyRecord) => FamilyPatch) {
+    const family = this.rows.find((f) => f.id === familyId);
+    if (!family) return null;
+    const { members: _, ...record } = structuredClone(family);
+    for (const [key, value] of Object.entries(decide(record))) {
+      if (value !== undefined) Object.assign(family, { [key]: value });
+    }
+    return structuredClone(family);
   }
 
   async updateMember(familyId: string, memberId: string, patch: MemberPatch, guard: MembersGuard) {
@@ -163,5 +179,16 @@ export class InMemoryInvites extends InvitesRepository {
         displayName: member.displayName,
       },
     };
+  }
+}
+
+/** Reloj fijo que avanza solo cuando el test lo pide. */
+export class FixedClock extends Clock {
+  current = new Date('2026-12-15T12:00:00Z');
+  now() {
+    return new Date(this.current);
+  }
+  advance(ms: number) {
+    this.current = new Date(this.current.getTime() + ms);
   }
 }

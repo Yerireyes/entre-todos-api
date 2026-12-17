@@ -1064,6 +1064,165 @@
         "tags": [
           "families"
         ]
+      },
+      "patch": {
+        "description": "Solo para admins. Solo cambia lo que se envía. El nombre y `settings` cambian al momento (cada clave de `settings` por separado). La meta, la zona horaria, el día de inicio y el tipo de periodo (semanal o quincenal) valen desde el próximo periodo: el periodo en curso termina con las reglas con las que empezó. Quedan en `pendingChange`, con la fecha en que entran en vigor. Si cambia la zona o el día de inicio, el primer periodo nuevo puede ser más corto, con la meta reducida en proporción. Enviar el valor vigente quita ese campo del cambio programado.",
+        "operationId": "FamiliesController_update_v1",
+        "parameters": [
+          {
+            "name": "familyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFamilyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Family"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos: `issues` indica cada campo con problemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el access token o venció",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_family_admin`: solo un admin de la familia puede hacerlo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La familia no existe o no eres miembro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar una familia",
+        "tags": [
+          "families"
+        ]
+      }
+    },
+    "/api/v1/families/{familyId}/pending-change": {
+      "delete": {
+        "description": "Solo para admins. Quita `pendingChange`: la meta y los periodos siguen como están. Si no hay nada programado, no hace nada.",
+        "operationId": "FamiliesController_cancelPendingChange_v1",
+        "parameters": [
+          {
+            "name": "familyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Datos inválidos: `issues` indica cada campo con problemas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el access token o venció",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_family_admin`: solo un admin de la familia puede hacerlo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La familia no existe o no eres miembro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Anular el cambio programado",
+        "tags": [
+          "families"
+        ]
       }
     },
     "/api/v1/families/{familyId}/members": {
@@ -2442,6 +2601,7 @@
               "not_family_admin",
               "admin_requires_account",
               "last_admin",
+              "period_change_in_progress",
               "account_not_found",
               "member_has_account",
               "member_inactive",
@@ -2746,6 +2906,14 @@
           "settings": {
             "$ref": "#/components/schemas/FamilySettings"
           },
+          "pendingChange": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PendingPeriodChange"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -2766,6 +2934,7 @@
           "periodType",
           "targetPoints",
           "settings",
+          "pendingChange",
           "createdAt",
           "members"
         ],
@@ -2784,6 +2953,42 @@
         "required": [
           "childLogsRequireApproval",
           "adultsCanManageCatalog"
+        ],
+        "additionalProperties": false
+      },
+      "PendingPeriodChange": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "weekStartsOn": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "periodType": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly",
+              "monthly"
+            ]
+          },
+          "targetPoints": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "effectiveFrom"
         ],
         "additionalProperties": false
       },
@@ -2881,6 +3086,55 @@
           "myRole"
         ],
         "additionalProperties": false
+      },
+      "UpdateFamilyBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "weekStartsOn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "periodType": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly"
+            ]
+          },
+          "targetPoints": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateFamilySettingsBody"
+              }
+            ]
+          }
+        }
+      },
+      "UpdateFamilySettingsBody": {
+        "type": "object",
+        "properties": {
+          "childLogsRequireApproval": {
+            "type": "boolean"
+          },
+          "adultsCanManageCatalog": {
+            "type": "boolean"
+          }
+        }
       },
       "CreateMemberBody": {
         "type": "object",

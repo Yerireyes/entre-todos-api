@@ -33,6 +33,8 @@ function join(person: { userId: string; memberId: string }, role: MemberRole) {
     timezone: 'America/Lima',
     weekStartsOn: 1,
     periodAnchor: null,
+    periodsSince: null,
+    pendingChange: null,
     createdAt: new Date('2026-12-01T00:00:00Z'),
   });
 }

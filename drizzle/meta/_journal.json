@@ -71,6 +71,13 @@
       "when": 1797445238147,
       "tag": "0009_politicas_de_sistema",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797540414005,
+      "tag": "0010_cambios_de_periodo_programados",
+      "breakpoints": true
     }
   ]
 }

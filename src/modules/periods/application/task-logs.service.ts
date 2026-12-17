@@ -11,8 +11,7 @@ import {
 import {
   checkTaskLog,
   checkTaskLogReview,
-  familyPeriodConfig,
-  getPeriodContaining,
+  familyPeriodAt,
   initialTaskLogStatus,
 } from '../../../domain/index.js';
 import { Clock } from '../../../infrastructure/time/clock.js';
@@ -49,7 +48,7 @@ export class TaskLogsService {
       doneBy,
       task,
       doneAt,
-      currentPeriod: getPeriodContaining(now, familyPeriodConfig(family)),
+      currentPeriod: familyPeriodAt(family, now),
     });
     if (violation) throw taskLogError(violation);
 

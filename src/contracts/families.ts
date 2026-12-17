@@ -8,20 +8,24 @@ import { displayNameSchema, hexColorSchema, idSchema, timezoneSchema } from './c
  * usa solo para entrada o solo para salida: con valores por defecto, las dos formas difieren.
  */
 
+const familyNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'El nombre debe tener al menos 2 caracteres')
+  .max(60, 'El nombre no puede pasar de 60 caracteres');
+const weekStartsOnSchema = z.int().min(0).max(6);
+const familyTargetPointsSchema = z.int().min(0).max(10_000).nullable();
+
 export const createFamilySchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .min(2, 'El nombre debe tener al menos 2 caracteres')
-      .max(60, 'El nombre no puede pasar de 60 caracteres'),
+    name: familyNameSchema,
     /** Zona horaria IANA. El navegador la da con `Intl.DateTimeFormat().resolvedOptions().timeZone`. */
     timezone: timezoneSchema,
     /** Día en que empieza la semana: 0 = domingo, 1 = lunes… */
-    weekStartsOn: z.int().min(0).max(6).default(1),
+    weekStartsOn: weekStartsOnSchema.default(1),
     periodType: z.enum(PERIOD_TYPES).default('weekly'),
     /** Meta de puntos de toda la familia por periodo. `null` = sin meta todavía. */
-    targetPoints: z.int().min(0).max(10_000).nullable().default(null),
+    targetPoints: familyTargetPointsSchema.default(null),
   })
   .meta({ id: 'CreateFamilyBody' });
 export type CreateFamilyInput = z.input<typeof createFamilySchema>;
@@ -56,6 +60,21 @@ export const familyMemberSchema = z
   .meta({ id: 'FamilyMember' });
 export type FamilyMember = z.infer<typeof familyMemberSchema>;
 
+/**
+ * Cambio de meta o de periodos que vale desde `effectiveFrom` (el inicio del periodo siguiente
+ * al que estaba en curso al guardarlo). Solo trae los campos que cambian.
+ */
+export const pendingPeriodChangeSchema = z
+  .object({
+    effectiveFrom: z.iso.datetime(),
+    timezone: z.string().optional(),
+    weekStartsOn: z.int().optional(),
+    periodType: z.enum(PERIOD_TYPES).optional(),
+    targetPoints: z.int().nullable().optional(),
+  })
+  .meta({ id: 'PendingPeriodChange' });
+export type PendingPeriodChangeResponse = z.infer<typeof pendingPeriodChangeSchema>;
+
 export const familySchema = z
   .object({
     id: idSchema,
@@ -65,6 +84,8 @@ export const familySchema = z
     periodType: z.enum(PERIOD_TYPES),
     targetPoints: z.int().nullable(),
     settings: familySettingsSchema,
+    /** Cambio programado para el próximo periodo, o `null`. Los campos de arriba son los vigentes. */
+    pendingChange: pendingPeriodChangeSchema.nullable(),
     createdAt: z.iso.datetime(),
     /** Primero los admins, después adultos y niños; dentro de cada rol, por antigüedad. */
     members: z.array(familyMemberSchema),
@@ -86,10 +107,34 @@ export type FamilySummary = z.infer<typeof familySummarySchema>;
 /** Familias del usuario, de la más antigua a la más reciente. Vacía si aún no tiene ninguna. */
 export const myFamiliesResponseSchema = z.array(familySummarySchema);
 
-export const updateFamilySettingsSchema = z.object({
-  childLogsRequireApproval: z.boolean().optional(),
-  adultsCanManageCatalog: z.boolean().optional(),
-});
+export const updateFamilySettingsSchema = z
+  .object({
+    childLogsRequireApproval: z.boolean().optional(),
+    adultsCanManageCatalog: z.boolean().optional(),
+  })
+  .meta({ id: 'UpdateFamilySettingsBody' });
+
+/**
+ * Edición parcial de una familia (solo admins). El nombre y los ajustes cambian al momento. La
+ * meta, la zona horaria, el día de inicio y el tipo de periodo valen desde el próximo periodo:
+ * quedan en `pendingChange`. Enviar el valor vigente quita ese campo del cambio programado.
+ */
+export const updateFamilySchema = z
+  .object({
+    name: familyNameSchema.optional(),
+    timezone: timezoneSchema.optional(),
+    weekStartsOn: weekStartsOnSchema.optional(),
+    /** Solo semanal o quincenal. */
+    periodType: z.enum(['weekly', 'biweekly']).optional(),
+    targetPoints: familyTargetPointsSchema.optional(),
+    settings: updateFamilySettingsSchema.optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'Indica al menos un campo para cambiar',
+  })
+  .meta({ id: 'UpdateFamilyBody' });
+export type UpdateFamilyInput = z.input<typeof updateFamilySchema>;
+export type UpdateFamilyBody = z.output<typeof updateFamilySchema>;
 
 const capacityPercentSchema = z
   .int()

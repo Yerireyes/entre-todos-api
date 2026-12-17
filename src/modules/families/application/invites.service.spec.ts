@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FamilyNotFoundError, MemberNotFoundError } from '../../../application/errors.js';
 import { INVITE_TTL_MS } from '../../../domain/index.js';
 import { hashOpaqueToken } from '../../../infrastructure/security/opaque-token.js';
-import { Clock } from '../../../infrastructure/time/clock.js';
 import {
   AlreadyMemberError,
   InviteAlreadyUsedError,
@@ -15,17 +14,12 @@ import {
 } from './families.errors.js';
 import { FamiliesService } from './families.service.js';
 import { InvitesService } from './invites.service.js';
-import { InMemoryAccounts, InMemoryFamilies, InMemoryInvites } from './testing/in-memory.js';
-
-class FixedClock extends Clock {
-  current = new Date('2026-12-15T12:00:00Z');
-  now() {
-    return new Date(this.current);
-  }
-  advance(ms: number) {
-    this.current = new Date(this.current.getTime() + ms);
-  }
-}
+import {
+  FixedClock,
+  InMemoryAccounts,
+  InMemoryFamilies,
+  InMemoryInvites,
+} from './testing/in-memory.js';
 
 let families: InMemoryFamilies;
 let invites: InMemoryInvites;
@@ -49,7 +43,7 @@ beforeEach(async () => {
   ] as const) {
     accounts.names.set(id, name);
   }
-  const familiesService = new FamiliesService(families, accounts);
+  const familiesService = new FamiliesService(families, accounts, clock);
   service = new InvitesService(invites, families, accounts, clock);
 
   const family = await familiesService.create(ana, {

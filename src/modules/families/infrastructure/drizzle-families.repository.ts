@@ -4,10 +4,16 @@ import { insertDefaultCatalog } from '../../../infrastructure/database/catalog.j
 import type { Database, DbExecutor } from '../../../infrastructure/database/client.js';
 import { DATABASE } from '../../../infrastructure/database/database.module.js';
 import { definedOnly } from '../../../infrastructure/database/patch.js';
+import {
+  fromStoredPendingChange,
+  toStoredPendingChange,
+} from '../../../infrastructure/database/pending-period-change.js';
 import { asSystem } from '../../../infrastructure/database/request-context.js';
 import { families, members } from '../../../infrastructure/database/schema.js';
+import type { WeekStartsOn } from '../../../domain/index.js';
 import {
   FamiliesRepository,
+  type FamilyPatch,
   type FamilyRecord,
   type FamilyWithMembers,
   type MemberPatch,
@@ -27,8 +33,21 @@ const familyColumns = {
   periodType: families.periodType,
   targetPoints: families.targetPoints,
   settings: families.settings,
+  periodAnchor: families.periodAnchor,
+  periodsSince: families.periodsSince,
+  pendingChange: families.pendingChange,
   createdAt: families.createdAt,
 };
+
+type FamilyRow = Pick<typeof families.$inferSelect, keyof typeof familyColumns>;
+
+function toFamilyRecord(row: FamilyRow): FamilyRecord {
+  return {
+    ...row,
+    weekStartsOn: row.weekStartsOn as WeekStartsOn,
+    pendingChange: fromStoredPendingChange(row.pendingChange),
+  };
+}
 
 const memberColumns = {
   id: members.id,
@@ -59,7 +78,7 @@ export class DrizzleFamiliesRepository extends FamiliesRepository {
       await tx.insert(members).values({ ...founder, familyId: created.id });
       await insertDefaultCatalog(tx, created.id);
 
-      return this.withMembers(tx, created);
+      return this.withMembers(tx, toFamilyRecord(created));
     });
   }
 
@@ -69,7 +88,38 @@ export class DrizzleFamiliesRepository extends FamiliesRepository {
       .from(families)
       .where(eq(families.id, familyId))
       .limit(1);
-    return family ? this.withMembers(this.db, family) : null;
+    return family ? this.withMembers(this.db, toFamilyRecord(family)) : null;
+  }
+
+  updateFamily(
+    familyId: string,
+    decide: (current: FamilyRecord) => FamilyPatch,
+  ): Promise<FamilyWithMembers | null> {
+    return this.db.transaction(async (tx) => {
+      // Bloquea la familia: otra edición simultánea espera aquí y, al seguir, ve el cambio
+      // programado ya actualizado (y no lo pisa con uno calculado sobre el estado viejo).
+      const [row] = await tx
+        .select(familyColumns)
+        .from(families)
+        .where(eq(families.id, familyId))
+        .for('update');
+      if (!row) return null;
+
+      const { pendingChange, ...rest } = decide(toFamilyRecord(row));
+      const values = definedOnly({
+        ...rest,
+        pendingChange:
+          pendingChange === undefined ? undefined : toStoredPendingChange(pendingChange),
+      });
+      if (Object.keys(values).length === 0) return this.withMembers(tx, toFamilyRecord(row));
+
+      const [updated] = await tx
+        .update(families)
+        .set(values)
+        .where(eq(families.id, familyId))
+        .returning(familyColumns);
+      return this.withMembers(tx, toFamilyRecord(updated!));
+    });
   }
 
   listMemberships(userId: string): Promise<MembershipRecord[]> {

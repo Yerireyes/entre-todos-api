@@ -10,6 +10,7 @@ const STATUS_BY_CODE: Record<ApiErrorCode, HttpStatus> = {
   not_family_admin: HttpStatus.FORBIDDEN,
   admin_requires_account: HttpStatus.CONFLICT,
   last_admin: HttpStatus.CONFLICT,
+  period_change_in_progress: HttpStatus.CONFLICT,
   account_not_found: HttpStatus.UNAUTHORIZED,
   member_has_account: HttpStatus.CONFLICT,
   member_inactive: HttpStatus.CONFLICT,

@@ -77,6 +77,15 @@ const onlyMyFamilies = (familyId: AnyPgColumn) => [
   systemAccess(),
 ];
 
+/** Cambio programado tal como se guarda (`effectiveFrom` en ISO 8601). */
+export interface StoredPendingPeriodChange {
+  effectiveFrom: string;
+  timezone?: string;
+  weekStartsOn?: number;
+  periodType?: (typeof PERIOD_TYPES)[number];
+  targetPoints?: number | null;
+}
+
 // ─── Enums ──────────────────────────────────────────────────────────────────
 
 export const memberRole = pgEnum('member_role', MEMBER_ROLES);
@@ -155,6 +164,13 @@ export const families = pgTable(
     periodType: periodType().notNull().default('weekly'),
     /** Solo para periodos quincenales: un instante dentro del primer periodo. */
     periodAnchor: timestamptz(),
+    /**
+     * Inicio de la configuración de periodos actual, si llegó por un cambio de zona, día de
+     * inicio o tipo: el primer periodo se recorta para no empezar antes (transición).
+     */
+    periodsSince: timestamptz(),
+    /** Cambio de meta o de periodos programado para el inicio del periodo siguiente. */
+    pendingChange: jsonb().$type<StoredPendingPeriodChange>(),
     /** Meta de puntos de toda la familia por periodo; se reparte según la capacidad. */
     targetPoints: integer(),
     settings: jsonb().$type<FamilySettings>().notNull().default(DEFAULT_FAMILY_SETTINGS),
