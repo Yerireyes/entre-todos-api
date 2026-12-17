@@ -62,3 +62,22 @@ jobs:
       - if: ${{ env.RAILWAY_TOKEN != '' }}
         name: Worker
         run: railway up --service worker --ci
+      # `railway up --ci` termina al construir la imagen, no al arrancar: sin esto, un despliegue
+      # que no pasa la comprobación de salud dejaría el job en verde. Railway mantiene la versión
+      # anterior hasta que la nueva arranca, así que se espera a que responda la versión del tag.
+      - if: ${{ env.RAILWAY_TOKEN != '' && vars.API_URL != '' }}
+        name: La versión nueva responde
+        env:
+          API_URL: ${{ vars.API_URL }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          expected="${TAG#v}"
+          for attempt in $(seq 1 40); do
+            version=$(curl -fsS --max-time 30 "$API_URL/api/docs-json" | jq -r '.info.version' || true)
+            health=$(curl -fsS --max-time 30 "$API_URL/api/v1/health" | jq -r '.status' || true)
+            echo "Intento $attempt: versión ${version:-?}, salud ${health:-?}"
+            if [ "$version" = "$expected" ] && [ "$health" = "ok" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::La API no responde con la versión $expected tras 10 minutos. Revisa los logs del servicio api en Railway."
+          exit 1
