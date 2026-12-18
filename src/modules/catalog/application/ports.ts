@@ -59,6 +59,34 @@ export class DuplicateTaskNameError extends Error {
   }
 }
 
+export interface NewCategory {
+  name: string;
+  icon: string | null;
+}
+
+/** Cambios de una categoría; un campo ausente no se toca. */
+export interface CategoryPatch {
+  name?: string;
+  icon?: string | null;
+}
+
+/** La BD rechazó la categoría: la familia ya tiene otra con ese nombre. */
+export class DuplicateCategoryNameError extends Error {
+  constructor() {
+    super('La familia ya tiene una categoría con ese nombre');
+  }
+}
+
+/** La BD rechazó la tarea: su categoría ya no existe (se quitó mientras tanto). */
+export class MissingCategoryError extends Error {
+  constructor() {
+    super('La categoría de la tarea ya no existe');
+  }
+}
+
+/** Resultado de quitar una categoría. */
+export type CategoryRemoval = 'removed' | 'not_found' | 'has_tasks';
+
 export abstract class CatalogRepository {
   /** En el orden en que se muestran. */
   abstract listCategories(familyId: string): Promise<CategoryRecord[]>;
@@ -68,11 +96,39 @@ export abstract class CatalogRepository {
     familyId: string,
     options: { includeInactive: boolean },
   ): Promise<TaskRecord[]>;
-  /** @throws DuplicateTaskNameError si el nombre ya existe en la familia. */
+  /** Al final de la lista. @throws DuplicateCategoryNameError si el nombre ya existe. */
+  abstract createCategory(familyId: string, category: NewCategory): Promise<CategoryRecord>;
+  /**
+   * Devuelve `null` si la categoría no pertenece a la familia.
+   * @throws DuplicateCategoryNameError si el nombre nuevo ya existe en la familia.
+   */
+  abstract updateCategory(
+    familyId: string,
+    categoryId: string,
+    patch: CategoryPatch,
+  ): Promise<CategoryRecord | null>;
+  /**
+   * Bloquea las categorías de la familia, pide a `decide` el nuevo orden a partir de las actuales
+   * (puede lanzar para rechazarlo) y lo guarda. Devuelve la lista ya ordenada.
+   */
+  abstract reorderCategories(
+    familyId: string,
+    decide: (currentIds: string[]) => string[],
+  ): Promise<CategoryRecord[]>;
+  /**
+   * Quita la categoría solo si ninguna tarea (activa o no) la usa. La bloquea antes de contar,
+   * así que una tarea que se crea o se mueve a ella a la vez no se queda sin categoría.
+   */
+  abstract removeCategory(familyId: string, categoryId: string): Promise<CategoryRemoval>;
+  /**
+   * @throws DuplicateTaskNameError si el nombre ya existe en la familia.
+   * @throws MissingCategoryError si su categoría se quitó mientras tanto.
+   */
   abstract createTask(familyId: string, task: NewTask): Promise<TaskRecord>;
   /**
    * Devuelve `null` si la tarea no pertenece a la familia.
    * @throws DuplicateTaskNameError si el nombre nuevo ya existe en la familia.
+   * @throws MissingCategoryError si la categoría nueva se quitó mientras tanto.
    */
   abstract updateTask(
     familyId: string,

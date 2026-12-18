@@ -4,11 +4,15 @@ import { FamilyNotFoundError, TaskNotFoundError } from '../../../application/err
 import { DEFAULT_FAMILY_SETTINGS, type MemberRole } from '../../../domain/index.js';
 import {
   CannotManageCatalogError,
+  CategoryHasTasksError,
+  CategoryNameTakenError,
   CategoryNotFoundError,
+  CategoryOrderOutdatedError,
   TaskNameTakenError,
 } from './catalog.errors.js';
 import { CatalogService } from './catalog.service.js';
 import { InMemoryCatalog, InMemoryCatalogAccess } from './testing/in-memory.js';
+import { MissingCategoryError } from './ports.js';
 
 const familyId = randomUUID();
 const userId = randomUUID();
@@ -31,6 +35,9 @@ function joinAs(role: MemberRole, adultsCanManageCatalog = false) {
     settings: { ...DEFAULT_FAMILY_SETTINGS, adultsCanManageCatalog },
   });
 }
+
+/** Nombres de las categorías de la familia, en su orden. */
+const names = async () => (await service.get(userId, familyId)).categories.map((c) => c.name);
 
 const newTask = {
   name: 'Bañar al perro',
@@ -191,6 +198,144 @@ describe('CatalogService', () => {
       await expect(
         service.updateTask(userId, familyId, propia.id, { points: 5 }),
       ).rejects.toBeInstanceOf(CannotManageCatalogError);
+    });
+  });
+
+  describe('categorías', () => {
+    it('crea una categoría al final de la lista', async () => {
+      joinAs('admin');
+      catalog.addCategory(familyId, 'Cocina');
+
+      const created = await service.createCategory(userId, familyId, {
+        name: 'Jardín',
+        icon: '🌱',
+      });
+
+      expect(created).toEqual({ id: expect.any(String), name: 'Jardín', icon: '🌱' });
+      expect(await names()).toEqual(['Cocina', 'Jardín']);
+    });
+
+    it('no repite nombres, sin distinguir mayúsculas', async () => {
+      joinAs('admin');
+      catalog.addCategory(familyId, 'Cocina');
+      const ropa = catalog.addCategory(familyId, 'Ropa');
+
+      await expect(
+        service.createCategory(userId, familyId, { name: 'COCINA', icon: null }),
+      ).rejects.toBeInstanceOf(CategoryNameTakenError);
+      await expect(
+        service.updateCategory(userId, familyId, ropa.id, { name: 'cocina' }),
+      ).rejects.toBeInstanceOf(CategoryNameTakenError);
+      // Su propio nombre, con otras mayúsculas, sí.
+      await expect(
+        service.updateCategory(userId, familyId, ropa.id, { name: 'ROPA' }),
+      ).resolves.toMatchObject({ name: 'ROPA' });
+    });
+
+    it('renombra y cambia o quita el icono, solo con lo que se envía', async () => {
+      joinAs('admin');
+      const cocina = catalog.addCategory(familyId, 'Cocina', '🍳');
+
+      expect(
+        await service.updateCategory(userId, familyId, cocina.id, { name: 'Comidas' }),
+      ).toEqual({ id: cocina.id, name: 'Comidas', icon: '🍳' });
+      expect(await service.updateCategory(userId, familyId, cocina.id, { icon: null })).toEqual({
+        id: cocina.id,
+        name: 'Comidas',
+        icon: null,
+      });
+    });
+
+    it('ordena las categorías con la lista completa', async () => {
+      joinAs('admin');
+      const a = catalog.addCategory(familyId, 'A');
+      const b = catalog.addCategory(familyId, 'B');
+      const c = catalog.addCategory(familyId, 'C');
+
+      const { categories } = await service.reorderCategories(userId, familyId, {
+        categoryIds: [c.id, a.id, b.id],
+      });
+
+      expect(categories.map((x) => x.name)).toEqual(['C', 'A', 'B']);
+      expect(await names()).toEqual(['C', 'A', 'B']);
+    });
+
+    it('rechaza un orden con una lista vieja y no cambia nada', async () => {
+      joinAs('admin');
+      const a = catalog.addCategory(familyId, 'A');
+      const b = catalog.addCategory(familyId, 'B');
+      catalog.addCategory(familyId, 'Nueva');
+
+      await expect(
+        service.reorderCategories(userId, familyId, { categoryIds: [b.id, a.id] }),
+      ).rejects.toBeInstanceOf(CategoryOrderOutdatedError);
+      expect(await names()).toEqual(['A', 'B', 'Nueva']);
+    });
+
+    it('quita una categoría vacía', async () => {
+      joinAs('admin');
+      const cocina = catalog.addCategory(familyId, 'Cocina');
+      catalog.addCategory(familyId, 'Ropa');
+
+      await service.removeCategory(userId, familyId, cocina.id);
+
+      expect(await names()).toEqual(['Ropa']);
+    });
+
+    it('no quita una categoría con tareas, aunque estén desactivadas', async () => {
+      joinAs('admin');
+      const cocina = catalog.addCategory(familyId, 'Cocina');
+      catalog.addTask(familyId, { name: 'Cocinar', categoryId: cocina.id, active: false });
+
+      await expect(service.removeCategory(userId, familyId, cocina.id)).rejects.toBeInstanceOf(
+        CategoryHasTasksError,
+      );
+      expect(await names()).toEqual(['Cocina']);
+    });
+
+    it('una categoría de otra familia no se encuentra', async () => {
+      joinAs('admin');
+      const ajena = catalog.addCategory(randomUUID(), 'Ajena');
+
+      await expect(
+        service.updateCategory(userId, familyId, ajena.id, { name: 'Mía' }),
+      ).rejects.toBeInstanceOf(CategoryNotFoundError);
+      await expect(service.removeCategory(userId, familyId, ajena.id)).rejects.toBeInstanceOf(
+        CategoryNotFoundError,
+      );
+    });
+
+    it('los mismos permisos que las tareas', async () => {
+      const cocina = catalog.addCategory(familyId, 'Cocina');
+      const attempts = [
+        () => service.createCategory(userId, familyId, { name: 'Jardín', icon: null }),
+        () => service.updateCategory(userId, familyId, cocina.id, { name: 'Comidas' }),
+        () => service.reorderCategories(userId, familyId, { categoryIds: [cocina.id] }),
+        () => service.removeCategory(userId, familyId, cocina.id),
+      ];
+
+      for (const [role, allowAdults] of [
+        ['child', true],
+        ['adult', false],
+      ] as const) {
+        joinAs(role, allowAdults);
+        for (const attempt of attempts) {
+          await expect(attempt()).rejects.toBeInstanceOf(CannotManageCatalogError);
+        }
+      }
+
+      joinAs('adult', true);
+      await expect(attempts[0]!()).resolves.toMatchObject({ name: 'Jardín' });
+    });
+
+    it('si la categoría de una tarea se quita a la vez, responde que no existe', async () => {
+      joinAs('admin');
+      const cocina = catalog.addCategory(familyId, 'Cocina');
+      catalog.createTask = () => Promise.reject(new MissingCategoryError());
+
+      await expect(
+        service.createTask(userId, familyId, { ...newTask, categoryId: cocina.id }),
+      ).rejects.toBeInstanceOf(CategoryNotFoundError);
     });
   });
 });

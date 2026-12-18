@@ -81,3 +81,20 @@ export const DEFAULT_PENALTY_RULES: readonly DefaultPenaltyRule[] = [
     windowPeriods: null,
   },
 ];
+
+/**
+ * Un nuevo orden de categorías es válido si nombra exactamente las que tiene la familia, cada una
+ * una vez. Si falta o sobra alguna, quien lo envía tenía una lista vieja (otra persona creó o
+ * quitó una mientras tanto) y debe recargarla.
+ */
+export function isCompleteCategoryOrder(
+  currentIds: readonly string[],
+  requestedIds: readonly string[],
+): boolean {
+  const requested = new Set(requestedIds);
+  return (
+    requested.size === requestedIds.length &&
+    requested.size === currentIds.length &&
+    currentIds.every((id) => requested.has(id))
+  );
+}

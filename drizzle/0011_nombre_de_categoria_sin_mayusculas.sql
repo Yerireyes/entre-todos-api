@@ -1,0 +1,2 @@
+ALTER TABLE "task_categories" DROP CONSTRAINT "task_categories_familyId_name_unique";--> statement-breakpoint
+CREATE UNIQUE INDEX "task_categories_family_name_lower_key" ON "task_categories" USING btree ("family_id",lower("name"));
