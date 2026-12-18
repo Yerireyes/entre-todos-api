@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { PageCursor } from '../../../../contracts/index.js';
-import type { PeriodBounds } from '../../../../domain/index.js';
+import type { PenaltyRuleShape, PeriodBounds } from '../../../../domain/index.js';
 import { ClosedPeriodsReader, type MemberResultRecord } from '../closed-periods.ports.js';
 import { Clock } from '../../../../infrastructure/time/clock.js';
 import {
@@ -14,6 +14,16 @@ import {
   type PenaltyResolutionChange,
   type PenaltyResolutionGuard,
 } from '../penalties.ports.js';
+import {
+  DuplicatePenaltyNameError,
+  PenaltyCatalogRepository,
+  type NewPenalty,
+  type NewPenaltyRule,
+  type PenaltyPatch,
+  type PenaltyRecord,
+  type PenaltyRulePatch,
+  type PenaltyRuleRecord,
+} from '../penalty-catalog.ports.js';
 import {
   PointAdjustmentsRepository,
   type NewPointAdjustment,
@@ -237,6 +247,111 @@ export class InMemoryPenaltyAssignments extends PenaltyAssignmentsRepository {
     guard(structuredClone(row));
     Object.assign(row, change);
     return withoutFamily(row);
+  }
+}
+
+type StoredPenalty = PenaltyRecord & { familyId: string };
+type StoredRule = Omit<PenaltyRuleRecord, 'penalty'> & {
+  familyId: string;
+  penaltyId: string | null;
+};
+
+export class InMemoryPenaltyCatalog extends PenaltyCatalogRepository {
+  penalties: StoredPenalty[] = [];
+  rules: StoredRule[] = [];
+
+  addPenalty(familyId: string, data: Partial<PenaltyRecord> & { name: string }): PenaltyRecord {
+    const penalty = {
+      id: randomUUID(),
+      familyId,
+      description: null,
+      isDefault: true,
+      active: true,
+      ...data,
+    };
+    this.penalties.push(penalty);
+    return withoutFamily(penalty);
+  }
+
+  addRule(familyId: string, data: Partial<StoredRule> = {}): PenaltyRuleRecord {
+    const rule: StoredRule = {
+      id: randomUUID(),
+      familyId,
+      name: 'Dos seguidas',
+      mode: 'consecutive',
+      missesRequired: 2,
+      windowPeriods: null,
+      penaltyId: null,
+      active: true,
+      ...data,
+    };
+    this.rules.push(rule);
+    return this.toRule(rule);
+  }
+
+  async listPenalties(familyId: string) {
+    return this.penalties.filter((p) => p.familyId === familyId).map(withoutFamily);
+  }
+
+  async hasPenalty(familyId: string, penaltyId: string) {
+    return this.penalties.some((p) => p.familyId === familyId && p.id === penaltyId);
+  }
+
+  async createPenalty(familyId: string, data: NewPenalty) {
+    this.assertUniqueName(familyId, data.name);
+    return this.addPenalty(familyId, { ...data, isDefault: false });
+  }
+
+  async updatePenalty(familyId: string, penaltyId: string, patch: PenaltyPatch) {
+    const penalty = this.penalties.find((p) => p.familyId === familyId && p.id === penaltyId);
+    if (!penalty) return null;
+    if (patch.name !== undefined) this.assertUniqueName(familyId, patch.name, penaltyId);
+    assignDefined(penalty, patch);
+    return withoutFamily(penalty);
+  }
+
+  async listRules(familyId: string) {
+    return this.rules.filter((r) => r.familyId === familyId).map((r) => this.toRule(r));
+  }
+
+  async createRule(familyId: string, data: NewPenaltyRule) {
+    return this.addRule(familyId, data);
+  }
+
+  async updateRule(
+    familyId: string,
+    ruleId: string,
+    decide: (current: PenaltyRuleShape) => PenaltyRulePatch,
+  ) {
+    const rule = this.rules.find((r) => r.familyId === familyId && r.id === ruleId);
+    if (!rule) return null;
+    const { mode, missesRequired, windowPeriods } = rule;
+    assignDefined(rule, decide({ mode, missesRequired, windowPeriods }));
+    return this.toRule(rule);
+  }
+
+  private toRule(stored: StoredRule): PenaltyRuleRecord {
+    const { familyId: _, penaltyId, ...rule } = stored;
+    const penalty = this.penalties.find((p) => p.id === penaltyId);
+    return structuredClone({
+      ...rule,
+      penalty: penalty ? { id: penalty.id, name: penalty.name, active: penalty.active } : null,
+    });
+  }
+
+  /** Como el índice único de la BD: mismo nombre sin distinguir mayúsculas. */
+  private assertUniqueName(familyId: string, name: string, exceptId?: string): void {
+    const taken = this.penalties.some(
+      (p) =>
+        p.familyId === familyId && p.id !== exceptId && p.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (taken) throw new DuplicatePenaltyNameError();
+  }
+}
+
+function assignDefined(target: object, patch: object): void {
+  for (const [key, value] of Object.entries(patch)) {
+    if (value !== undefined) Object.assign(target, { [key]: value });
   }
 }
 

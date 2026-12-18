@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FamilyNotFoundError, MemberNotFoundError } from '../../../application/errors.js';
+import {
+  FamilyNotFoundError,
+  MemberNotFoundError,
+  NotFamilyAdminError,
+} from '../../../application/errors.js';
 import { INVITE_TTL_MS } from '../../../domain/index.js';
 import { hashOpaqueToken } from '../../../infrastructure/security/opaque-token.js';
 import {
@@ -10,7 +14,6 @@ import {
   InviteNotFoundError,
   MemberHasAccountError,
   MemberInactiveError,
-  NotFamilyAdminError,
 } from './families.errors.js';
 import { FamiliesService } from './families.service.js';
 import { InvitesService } from './invites.service.js';

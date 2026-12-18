@@ -1,6 +1,5 @@
-import { FamilyNotFoundError } from '../../../application/errors.js';
+import { FamilyNotFoundError, NotFamilyAdminError } from '../../../application/errors.js';
 import { canManageFamily, memberOfUser } from '../../../domain/index.js';
-import { NotFamilyAdminError } from './families.errors.js';
 import type { FamiliesRepository, FamilyWithMembers, MemberRecord } from './ports.js';
 
 /**

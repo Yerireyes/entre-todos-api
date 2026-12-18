@@ -34,6 +34,10 @@ const STATUS_BY_CODE: Record<ApiErrorCode, HttpStatus> = {
   penalty_assignment_not_found: HttpStatus.NOT_FOUND,
   cannot_resolve_penalty: HttpStatus.FORBIDDEN,
   penalty_already_resolved: HttpStatus.CONFLICT,
+  penalty_not_found: HttpStatus.NOT_FOUND,
+  penalty_name_taken: HttpStatus.CONFLICT,
+  penalty_rule_not_found: HttpStatus.NOT_FOUND,
+  invalid_penalty_rule: HttpStatus.UNPROCESSABLE_ENTITY,
   cannot_adjust_points: HttpStatus.FORBIDDEN,
   too_many_attempts: HttpStatus.TOO_MANY_REQUESTS,
 };

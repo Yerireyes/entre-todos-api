@@ -378,7 +378,11 @@ export const penalties = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.familyId), ...onlyMyFamilies(t.familyId)],
+  (t) => [
+    // Se eligen por nombre en las reglas: dos iguales serían indistinguibles.
+    uniqueIndex('penalties_family_name_lower_key').on(t.familyId, sql`lower(${t.name})`),
+    ...onlyMyFamilies(t.familyId),
+  ],
 );
 
 export const penaltyRules = pgTable(
