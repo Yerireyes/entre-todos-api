@@ -1,6 +1,7 @@
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
+import { ENV, type Env } from '../../src/config/env.js';
 import { loadDotEnv } from '../../src/config/load-env.js';
 import type { AttemptWindow } from '../../src/domain/index.js';
 import {
@@ -9,6 +10,7 @@ import {
   type DbConnection,
 } from '../../src/infrastructure/database/client.js';
 import { configureHttp } from '../../src/infrastructure/http/configure-http.js';
+import { configureCors } from '../../src/infrastructure/http/cors.js';
 import { AttemptCounter } from '../../src/modules/auth/application/ports.js';
 
 /** Contador que nunca llega al límite. */
@@ -45,6 +47,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<NestF
     logger: false,
   });
   await configureHttp(app);
+  configureCors(app, app.get<Env>(ENV).WEB_ORIGIN);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   return app;
