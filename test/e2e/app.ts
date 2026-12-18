@@ -11,7 +11,7 @@ import {
 } from '../../src/infrastructure/database/client.js';
 import { configureHttp } from '../../src/infrastructure/http/configure-http.js';
 import { configureCors } from '../../src/infrastructure/http/cors.js';
-import { AttemptCounter } from '../../src/modules/auth/application/ports.js';
+import { AttemptCounter, GoogleIdTokenVerifier } from '../../src/modules/auth/application/ports.js';
 
 /** Contador que nunca llega al límite. */
 class UnlimitedAttempts extends AttemptCounter {
@@ -31,6 +31,8 @@ export interface TestAppOptions {
    * los activa el test que los prueba, con una IP distinta en cada caso.
    */
   attemptLimits?: boolean;
+  /** Sustituye la comprobación de los ID tokens de Google (los tests no hablan con Google). */
+  google?: GoogleIdTokenVerifier;
 }
 
 /** Levanta la app completa, igual que main.ts pero sin abrir un puerto (se usa `inject`). */
@@ -42,6 +44,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<NestF
   if (!options.attemptLimits) {
     builder.overrideProvider(AttemptCounter).useValue(new UnlimitedAttempts());
   }
+  if (options.google) builder.overrideProvider(GoogleIdTokenVerifier).useValue(options.google);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), {
     logger: false,

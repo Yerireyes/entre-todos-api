@@ -15,9 +15,12 @@ function postgresErrors(error: unknown): PostgresError[] {
   return candidates.filter((e): e is PostgresError => typeof e === 'object' && e !== null);
 }
 
-/** La consulta violó una restricción única. */
-export function isUniqueViolation(error: unknown): boolean {
-  return postgresErrors(error).some((e) => e.code === UNIQUE_VIOLATION);
+/** La consulta violó una restricción única; si se indica, esa en concreto. */
+export function isUniqueViolation(error: unknown, constraint?: string): boolean {
+  return postgresErrors(error).some(
+    (e) =>
+      e.code === UNIQUE_VIOLATION && (constraint === undefined || e.constraint_name === constraint),
+  );
 }
 
 /** La consulta violó esa clave foránea: la fila a la que apunta ya no existe. */

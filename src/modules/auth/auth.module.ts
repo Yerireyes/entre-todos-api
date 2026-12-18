@@ -7,6 +7,7 @@ import { AuthService } from './application/auth.service.js';
 import {
   AccessTokens,
   AttemptCounter,
+  GoogleIdTokenVerifier,
   PasswordHasher,
   SessionsRepository,
   UsersRepository,
@@ -19,10 +20,11 @@ import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher.js
 import { DrizzleSessionsRepository } from './infrastructure/drizzle-sessions.repository.js';
 import { DrizzleUsersRepository } from './infrastructure/drizzle-users.repository.js';
 import { JoseAccessTokens } from './infrastructure/jose-access-tokens.js';
+import { JoseGoogleIdTokens } from './infrastructure/jose-google-id-tokens.js';
 import { RedisAttemptCounter } from './infrastructure/redis-attempt-counter.js';
 
 /**
- * Cuentas y sesiones: registro, login, rotación de refresh tokens y el guard global que protege
+ * Cuentas y sesiones: registro, login (con contraseña o con Google), rotación de refresh tokens y el guard global que protege
  * toda la API salvo las rutas marcadas con @Public().
  */
 @Module({
@@ -36,6 +38,7 @@ import { RedisAttemptCounter } from './infrastructure/redis-attempt-counter.js';
     { provide: PasswordHasher, useClass: Argon2PasswordHasher },
     { provide: AccessTokens, useClass: JoseAccessTokens },
     { provide: AttemptCounter, useClass: RedisAttemptCounter },
+    { provide: GoogleIdTokenVerifier, useClass: JoseGoogleIdTokens },
     { provide: APP_GUARD, useClass: AuthGuard },
     AuthService,
     AuthErrorsFilter,

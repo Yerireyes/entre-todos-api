@@ -38,6 +38,15 @@ export type AuthUser = z.infer<typeof authUserSchema>;
  * Respuesta de registro, login y renovación. El refresh token no va aquí: viaja en una cookie
  * httpOnly que JavaScript no puede leer.
  */
+/**
+ * Entrar con Google: el ID token (JWT) que da Google Identity Services al pulsar su botón. Crea
+ * la cuenta si no existe; si ya hay una con ese correo, la enlaza (y borra su contraseña).
+ */
+export const googleLoginBodySchema = z.object({
+  idToken: z.string().min(1, 'Falta el token de Google').max(8192),
+});
+export type GoogleLoginBody = z.output<typeof googleLoginBodySchema>;
+
 export const authResponseSchema = z.object({
   accessToken: z.string(),
   tokenType: z.literal('Bearer'),

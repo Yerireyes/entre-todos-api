@@ -105,3 +105,42 @@ export function expiredSessionsCutoff(
 ): Date {
   return new Date(now.getTime() - retentionDays * 86_400_000);
 }
+
+/** Qué hacer cuando alguien entra con Google. */
+export type GoogleSignInPlan =
+  /** Esa cuenta de Google ya está enlazada: se entra en su cuenta. */
+  | { kind: 'sign_in'; userId: string }
+  /**
+   * Hay una cuenta con su correo, sin esta cuenta de Google: se enlaza. Google demuestra que el
+   * correo es suyo; como aquí los correos no se verifican, cualquiera pudo crear esa cuenta antes
+   * con una contraseña. Por eso, si la tenía, se borra y se cierran sus sesiones (ADR 0011).
+   */
+  | { kind: 'link'; userId: string; dropPassword: boolean }
+  /** Nadie usa ese correo: se crea la cuenta, sin contraseña. */
+  | { kind: 'create' };
+
+export function planGoogleSignIn(
+  linkedUserId: string | null,
+  userWithEmail: { id: string; hasPassword: boolean } | null,
+): GoogleSignInPlan {
+  if (linkedUserId) return { kind: 'sign_in', userId: linkedUserId };
+  if (userWithEmail) {
+    return { kind: 'link', userId: userWithEmail.id, dropPassword: userWithEmail.hasPassword };
+  }
+  return { kind: 'create' };
+}
+
+export const ACCOUNT_NAME_MAX_LENGTH = 40;
+
+/**
+ * Nombre de una cuenta nueva a partir del perfil de Google, con las mismas reglas que al
+ * registrarse (de 2 a 40 caracteres). Sin nombre útil, la parte local del correo.
+ */
+export function accountNameFromGoogle(name: string | null, email: string): string {
+  for (const candidate of [name, email.split('@')[0]]) {
+    const clean = (candidate ?? '').replaceAll(/\s+/g, ' ').trim();
+    const cut = [...clean].slice(0, ACCOUNT_NAME_MAX_LENGTH).join('').trim();
+    if ([...cut].length >= 2) return cut;
+  }
+  return 'Usuario';
+}

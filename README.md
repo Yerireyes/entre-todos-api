@@ -47,7 +47,7 @@ flowchart LR
 - **Monolito modular**: módulos de negocio aislados, con la lógica de dominio separada del framework ([ADR 0001](docs/adr/0001-monolito-modular.md)).
 - **API y worker** comparten código y escalan por separado ([ADR 0004](docs/adr/0004-api-y-worker-mismo-codigo.md)).
 - **Contrato OpenAPI** generado desde esquemas Zod; los clientes generan sus tipos a partir de él ([ADR 0007](docs/adr/0007-repositorios-separados-y-contrato-openapi.md)).
-- **Autenticación** con access token corto y refresh token rotativo en cookie `httpOnly`, con detección de reutilización ([ADR 0008](docs/adr/0008-autenticacion-con-tokens-rotativos.md)).
+- **Autenticación** con access token corto y refresh token rotativo en cookie `httpOnly`, con detección de reutilización ([ADR 0008](docs/adr/0008-autenticacion-con-tokens-rotativos.md)), y login con Google ([ADR 0011](docs/adr/0011-login-con-google.md)).
 - Modelo de datos y decisiones: [docs/modelo-de-datos.md](docs/modelo-de-datos.md) · [docs/adr](docs/adr).
 
 ## Stack
@@ -118,7 +118,8 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Versionado semántico automático y contrato adjunto a cada release
 - [x] Autenticación con correo y contraseña: argon2id, JWT de 15 min y refresh tokens rotativos
 - [x] Límite de intentos: logins fallidos por correo e IP y por IP, y registros por IP (429 con `Retry-After`)
-- [ ] Login con Google · verificación de correo · recuperar contraseña
+- [x] Login con Google: crea la cuenta o la enlaza con la que tiene su correo (ADR 0011)
+- [ ] Verificación de correo · recuperar contraseña
 - [x] Familias: crear una familia con el catálogo base y ver sus miembros
 - [x] Miembros: altas sin cuenta, edición y bajas, con al menos un admin siempre
 - [x] Invitaciones para que un miembro reclame su perfil con su cuenta, sin perder su historial

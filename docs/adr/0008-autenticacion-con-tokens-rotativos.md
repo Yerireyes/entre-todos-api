@@ -31,4 +31,4 @@ La API la consumen una PWA (otro dominio en producción) y, más adelante, una a
 - ⚠️ La app móvil no usa cookies. Cuando llegue, recibirá el refresh token en el cuerpo y lo guardará en el almacenamiento seguro del sistema; se añadirá sin cambiar este flujo.
 - Pendiente:
   - Verificar el correo y recuperar la contraseña (requiere envío de correos).
-  - Login con Google (tabla `oauth_accounts`).
+  - ~~Login con Google~~: hecho, ver ADR 0011.

@@ -26,11 +26,62 @@ export class EmailAlreadyRegisteredError extends Error {
   }
 }
 
+/** Esa cuenta de Google ya está enlazada (otra petición la enlazó a la vez). */
+export class GoogleAccountAlreadyLinkedError extends Error {
+  constructor() {
+    super('La cuenta de Google ya está enlazada');
+  }
+}
+
+/** Cuenta nueva creada al entrar con Google: sin contraseña y con el correo verificado. */
+export interface NewGoogleUser {
+  email: string;
+  name: string;
+  googleSubject: string;
+}
+
 export abstract class UsersRepository {
   abstract findByEmail(email: string): Promise<UserRecord | null>;
   abstract findById(id: string): Promise<UserRecord | null>;
   /** @throws EmailAlreadyRegisteredError */
   abstract create(user: NewUser): Promise<UserRecord>;
+  /** La cuenta enlazada a esa cuenta de Google (`sub` del ID token). */
+  abstract findByGoogleSubject(subject: string): Promise<UserRecord | null>;
+  /**
+   * Crea la cuenta y su enlace con Google, de forma atómica.
+   * @throws EmailAlreadyRegisteredError | GoogleAccountAlreadyLinkedError si otra petición se
+   * adelantó.
+   */
+  abstract createWithGoogle(user: NewGoogleUser, now: Date): Promise<UserRecord>;
+  /**
+   * Enlaza la cuenta con Google y marca su correo como verificado; con `dropPassword`, además
+   * borra su contraseña. Atómico.
+   * @throws GoogleAccountAlreadyLinkedError si otra petición la enlazó primero.
+   */
+  abstract linkGoogle(
+    userId: string,
+    subject: string,
+    options: { dropPassword: boolean; now: Date },
+  ): Promise<UserRecord>;
+}
+
+/** Lo que la API toma de un ID token de Google ya comprobado. */
+export interface GoogleIdentity {
+  /** `sub`: identificador estable de la cuenta de Google. */
+  subject: string;
+  /** Verificado por Google. */
+  email: string;
+  name: string | null;
+}
+
+export abstract class GoogleIdTokenVerifier {
+  /** `false` si no hay cliente de Google configurado. */
+  abstract readonly configured: boolean;
+  /**
+   * La identidad si el token es de Google, para nuestro cliente, vigente y con el correo
+   * verificado; `null` si no.
+   */
+  abstract verify(idToken: string): Promise<GoogleIdentity | null>;
 }
 
 export interface SessionRecord {
