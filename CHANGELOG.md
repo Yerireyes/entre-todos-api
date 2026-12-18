@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.14.0...v0.15.0) (2026-12-18)
+
+
+### Nuevas funcionalidades
+
+* **periods:** gestionar el catálogo de penitencias y sus reglas [API-PER-0025] ([#43](https://github.com/Yerireyes/entre-todos-api/issues/43)) ([83937d7](https://github.com/Yerireyes/entre-todos-api/commit/83937d7491c49b8fd41a5715e7317043b97ef0d2))
+
 ## [0.14.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.13.0...v0.14.0) (2026-12-18)
 
 
