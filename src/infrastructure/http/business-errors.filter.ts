@@ -40,6 +40,8 @@ const STATUS_BY_CODE: Record<ApiErrorCode, HttpStatus> = {
   invalid_penalty_rule: HttpStatus.UNPROCESSABLE_ENTITY,
   cannot_adjust_points: HttpStatus.FORBIDDEN,
   too_many_attempts: HttpStatus.TOO_MANY_REQUESTS,
+  invalid_google_token: HttpStatus.UNAUTHORIZED,
+  google_login_unavailable: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 /** Traduce los errores de negocio de todos los módulos a respuestas HTTP con su `code`. */

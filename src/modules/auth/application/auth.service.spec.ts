@@ -6,7 +6,9 @@ import type { AuthConfig } from '../auth.config.js';
 import {
   ConcurrentRefreshError,
   EmailTakenError,
+  GoogleLoginUnavailableError,
   InvalidCredentialsError,
+  InvalidGoogleTokenError,
   InvalidSessionError,
   TooManyAttemptsError,
 } from './auth.errors.js';
@@ -15,10 +17,14 @@ import {
   AccessTokens,
   AttemptCounter,
   EmailAlreadyRegisteredError,
+  GoogleAccountAlreadyLinkedError,
+  GoogleIdTokenVerifier,
   PasswordHasher,
   SessionsRepository,
   UsersRepository,
   type AccessTokenClaims,
+  type GoogleIdentity,
+  type NewGoogleUser,
   type NewSession,
   type NewUser,
   type UserRecord,
@@ -49,6 +55,43 @@ class InMemoryUsers extends UsersRepository {
     const row = { ...user, id: randomUUID(), emailVerifiedAt: null };
     this.rows.push(row);
     return row;
+  }
+  /** Enlaces con Google: `sub` → usuario. */
+  googleLinks = new Map<string, string>();
+  async findByGoogleSubject(subject: string) {
+    const userId = this.googleLinks.get(subject);
+    return userId ? await this.findById(userId) : null;
+  }
+  async createWithGoogle(user: NewGoogleUser, now: Date) {
+    if (this.googleLinks.has(user.googleSubject)) throw new GoogleAccountAlreadyLinkedError();
+    if (await this.findByEmail(user.email)) throw new EmailAlreadyRegisteredError();
+    const row = {
+      id: randomUUID(),
+      email: user.email,
+      name: user.name,
+      passwordHash: null,
+      emailVerifiedAt: now,
+    };
+    this.rows.push(row);
+    this.googleLinks.set(user.googleSubject, row.id);
+    return row;
+  }
+  async linkGoogle(userId: string, subject: string, options: { dropPassword: boolean; now: Date }) {
+    if (this.googleLinks.has(subject)) throw new GoogleAccountAlreadyLinkedError();
+    const row = (await this.findById(userId))!;
+    this.googleLinks.set(subject, userId);
+    row.emailVerifiedAt ??= options.now;
+    if (options.dropPassword) row.passwordHash = null;
+    return row;
+  }
+}
+
+/** Tokens de Google de mentira: el texto del token es la clave de una identidad conocida. */
+class FakeGoogle extends GoogleIdTokenVerifier {
+  configured = true;
+  readonly identities = new Map<string, GoogleIdentity>();
+  async verify(idToken: string) {
+    return this.identities.get(idToken) ?? null;
   }
 }
 
@@ -138,6 +181,7 @@ const config: AuthConfig = {
   jwtSecret: 'x'.repeat(32),
   accessTokenTtlSeconds: 900,
   refreshTokenTtlDays: 30,
+  googleClientIds: ['cliente-web'],
   secureCookies: false,
 };
 const client: ClientInfo = { userAgent: 'vitest', ip: '127.0.0.1' };
@@ -160,6 +204,7 @@ describe('AuthService', () => {
       new PlainHasher(),
       new FakeAccessTokens(),
       new InMemoryAttempts(clock),
+      new FakeGoogle(),
       clock,
       config,
     );
@@ -362,5 +407,113 @@ describe('AuthService', () => {
     it('es idempotente con tokens desconocidos', async () => {
       await expect(service.logout('inventado')).resolves.toBeUndefined();
     });
+  });
+});
+
+describe('AuthService: entrar con Google', () => {
+  let clock: FakeClock;
+  let users: InMemoryUsers;
+  let sessions: InMemorySessions;
+  let google: FakeGoogle;
+  let service: AuthService;
+  const identity: GoogleIdentity = {
+    subject: 'google-123',
+    email: 'ana@example.com',
+    name: 'Ana Reyes',
+  };
+
+  beforeEach(() => {
+    clock = new FakeClock();
+    users = new InMemoryUsers();
+    sessions = new InMemorySessions();
+    google = new FakeGoogle();
+    google.identities.set('token-ana', identity);
+    service = new AuthService(
+      users,
+      sessions,
+      new PlainHasher(),
+      new FakeAccessTokens(),
+      new InMemoryAttempts(clock),
+      google,
+      clock,
+      config,
+    );
+  });
+
+  it('crea la cuenta sin contraseña, con el correo verificado, y abre una sesión', async () => {
+    const result = await service.loginWithGoogle({ idToken: 'token-ana' }, client);
+
+    expect(result.user).toMatchObject({
+      email: 'ana@example.com',
+      name: 'Ana Reyes',
+      emailVerified: true,
+    });
+    expect(users.rows[0]!.passwordHash).toBeNull();
+    expect(sessions.active()).toHaveLength(1);
+  });
+
+  it('la segunda vez entra en la misma cuenta, aunque cambie su correo en Google', async () => {
+    const first = await service.loginWithGoogle({ idToken: 'token-ana' }, client);
+    google.identities.set('token-ana-2', { ...identity, email: 'ana.nueva@example.com' });
+
+    const second = await service.loginWithGoogle({ idToken: 'token-ana-2' }, client);
+
+    expect(second.user.id).toBe(first.user.id);
+    expect(users.rows).toHaveLength(1);
+  });
+
+  it('enlaza la cuenta con su correo: borra la contraseña y cierra sus sesiones', async () => {
+    const password = randomUUID();
+    const registered = await service.register(
+      { email: 'ANA@example.com', name: 'Ana', password },
+      client,
+    );
+
+    const result = await service.loginWithGoogle({ idToken: 'token-ana' }, client);
+
+    expect(result.user).toMatchObject({ id: registered.user.id, name: 'Ana', emailVerified: true });
+    expect(users.rows[0]!.passwordHash).toBeNull();
+    // Solo queda la sesión que se acaba de abrir con Google.
+    expect(sessions.active()).toHaveLength(1);
+    await expect(service.refresh(registered.refreshToken, client)).rejects.toBeInstanceOf(
+      InvalidSessionError,
+    );
+    await expect(
+      service.login({ email: 'ana@example.com', password }, client),
+    ).rejects.toBeInstanceOf(InvalidCredentialsError);
+  });
+
+  it('si otra petición crea la cuenta a la vez, entra en esa', async () => {
+    const original = users.createWithGoogle.bind(users);
+    // La primera vez, otra petición se adelanta justo antes de guardar.
+    users.createWithGoogle = async (user, now) => {
+      users.createWithGoogle = original;
+      await original(user, now);
+      return original(user, now);
+    };
+
+    const result = await service.loginWithGoogle({ idToken: 'token-ana' }, client);
+
+    expect(users.rows).toHaveLength(1);
+    expect(result.user.id).toBe(users.rows[0]!.id);
+  });
+
+  it('rechaza un token que no es válido y lo cuenta en el límite por IP', async () => {
+    await expect(service.loginWithGoogle({ idToken: 'falso' }, client)).rejects.toBeInstanceOf(
+      InvalidGoogleTokenError,
+    );
+    for (let i = 1; i < 50; i++) {
+      await service.loginWithGoogle({ idToken: 'falso' }, client).catch(() => {});
+    }
+    await expect(service.loginWithGoogle({ idToken: 'token-ana' }, client)).rejects.toBeInstanceOf(
+      TooManyAttemptsError,
+    );
+  });
+
+  it('sin cliente de Google configurado, no está disponible', async () => {
+    google.configured = false;
+    await expect(service.loginWithGoogle({ idToken: 'token-ana' }, client)).rejects.toBeInstanceOf(
+      GoogleLoginUnavailableError,
+    );
   });
 });

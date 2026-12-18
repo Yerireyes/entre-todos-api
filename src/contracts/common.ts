@@ -105,6 +105,8 @@ export const API_ERROR_CODES = [
   'invalid_penalty_rule',
   'cannot_adjust_points',
   'too_many_attempts',
+  'invalid_google_token',
+  'google_login_unavailable',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

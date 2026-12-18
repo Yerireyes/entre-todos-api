@@ -29,6 +29,25 @@ export class ConcurrentRefreshError extends AuthError {
 }
 
 /**
+ * El token de Google no es válido: firma, emisor, destinatario o vigencia incorrectos, o el correo
+ * no está verificado en Google. Lleva `code` para que el cliente lo distinga del login normal.
+ */
+export class InvalidGoogleTokenError extends BusinessError {
+  readonly code = 'invalid_google_token';
+  constructor() {
+    super('No pudimos comprobar tu cuenta de Google. Vuelve a intentarlo.');
+  }
+}
+
+/** La API no tiene configurado un cliente de Google (`GOOGLE_CLIENT_ID`). */
+export class GoogleLoginUnavailableError extends BusinessError {
+  readonly code = 'google_login_unavailable';
+  constructor() {
+    super('Entrar con Google no está disponible por ahora. Usa tu correo y contraseña.');
+  }
+}
+
+/**
  * Demasiados intentos seguidos (login fallido o registros desde una IP). A diferencia del resto
  * de errores de auth, lleva `code`: el cliente lo distingue y sabe cuánto esperar.
  */

@@ -1,16 +1,25 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { AuthUser, LoginBody, RegisterBody } from '../../../contracts/index.js';
+import type {
+  AuthUser,
+  GoogleLoginBody,
+  LoginBody,
+  RegisterBody,
+} from '../../../contracts/index.js';
 import {
+  accountNameFromGoogle,
   ATTEMPT_LIMITS,
   attemptRetryAfterSeconds,
   classifyRefreshAttempt,
+  planGoogleSignIn,
 } from '../../../domain/index.js';
 import { Clock } from '../../../infrastructure/time/clock.js';
 import { AUTH_CONFIG, type AuthConfig } from '../auth.config.js';
 import {
   ConcurrentRefreshError,
   EmailTakenError,
+  GoogleLoginUnavailableError,
   InvalidCredentialsError,
+  InvalidGoogleTokenError,
   InvalidSessionError,
   TooManyAttemptsError,
 } from './auth.errors.js';
@@ -18,9 +27,12 @@ import {
   AccessTokens,
   AttemptCounter,
   EmailAlreadyRegisteredError,
+  GoogleAccountAlreadyLinkedError,
+  GoogleIdTokenVerifier,
   PasswordHasher,
   SessionsRepository,
   UsersRepository,
+  type GoogleIdentity,
   type NewSession,
   type UserRecord,
 } from './ports.js';
@@ -52,6 +64,7 @@ export class AuthService {
     private readonly passwords: PasswordHasher,
     private readonly accessTokens: AccessTokens,
     private readonly attempts: AttemptCounter,
+    private readonly google: GoogleIdTokenVerifier,
     private readonly clock: Clock,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
@@ -109,6 +122,28 @@ export class AuthService {
     return this.startSession(user, client);
   }
 
+  /**
+   * Entra con Google (ID token de Google Identity Services): crea la cuenta, la enlaza con la que
+   * tiene su correo o entra en la ya enlazada (`planGoogleSignIn`). Los tokens rechazados cuentan
+   * en el límite de fallos por IP del login.
+   */
+  async loginWithGoogle(body: GoogleLoginBody, client: ClientInfo): Promise<IssuedSession> {
+    if (!this.google.configured) throw new GoogleLoginUnavailableError();
+    const limit = ATTEMPT_LIMITS.loginFailuresPerIp;
+    const ipKey = `login:ip:${clientIp(client)}`;
+    const retryAfter = attemptRetryAfterSeconds([
+      { window: await this.attempts.peek(ipKey), limit },
+    ]);
+    if (retryAfter !== null) throw new TooManyAttemptsError(retryAfter);
+
+    const identity = await this.google.verify(body.idToken);
+    if (!identity) {
+      await this.attempts.hit(ipKey, limit.windowMs);
+      throw new InvalidGoogleTokenError();
+    }
+    return this.startSession(await this.googleUser(identity), client);
+  }
+
   /** Cambia un refresh token por uno nuevo (rotación) y un access token fresco. */
   async refresh(refreshToken: string, client: ClientInfo): Promise<IssuedSession> {
     const now = this.clock.now();
@@ -149,6 +184,50 @@ export class AuthService {
     const user = await this.users.findById(userId);
     if (!user) throw new InvalidSessionError();
     return toAuthUser(user);
+  }
+
+  /**
+   * La cuenta de quien entra con Google. Si otra petición con la misma identidad se adelanta
+   * (dos pestañas a la vez), la BD rechaza el duplicado y se vuelve a decidir con lo que guardó.
+   */
+  private async googleUser(identity: GoogleIdentity, retry = true): Promise<UserRecord> {
+    try {
+      const linked = await this.users.findByGoogleSubject(identity.subject);
+      const withEmail = linked ? null : await this.users.findByEmail(identity.email);
+      const plan = planGoogleSignIn(
+        linked?.id ?? null,
+        withEmail && { id: withEmail.id, hasPassword: withEmail.passwordHash !== null },
+      );
+      const now = this.clock.now();
+
+      if (plan.kind === 'sign_in') return linked!;
+      if (plan.kind === 'create') {
+        return await this.users.createWithGoogle(
+          {
+            email: identity.email,
+            name: accountNameFromGoogle(identity.name, identity.email),
+            googleSubject: identity.subject,
+          },
+          now,
+        );
+      }
+      const user = await this.users.linkGoogle(plan.userId, identity.subject, {
+        dropPassword: plan.dropPassword,
+        now,
+      });
+      if (plan.dropPassword) {
+        // Quien conociera la contraseña ya no entra, ni con una sesión que tuviera abierta.
+        this.logger.log({ userId: user.id }, 'Cuenta enlazada con Google: se borra su contraseña');
+        await this.sessions.revokeAllForUser(user.id, now);
+      }
+      return user;
+    } catch (error) {
+      const raced =
+        error instanceof EmailAlreadyRegisteredError ||
+        error instanceof GoogleAccountAlreadyLinkedError;
+      if (retry && raced) return this.googleUser(identity, false);
+      throw error;
+    }
   }
 
   /** La cuenta si la contraseña es correcta; `null` si no lo es o el correo no tiene cuenta. */

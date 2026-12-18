@@ -23,10 +23,12 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
   authResponseSchema,
   authUserSchema,
+  googleLoginBodySchema,
   loginBodySchema,
   registerBodySchema,
   type AuthResponse,
   type AuthUser,
+  type GoogleLoginBody,
   type LoginBody,
   type RegisterBody,
 } from '../../../contracts/index.js';
@@ -90,6 +92,36 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<AuthResponse> {
     return this.respond(reply, await this.auth.login(body, clientInfo(request)));
+  }
+
+  @Public()
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Entrar con Google',
+    description:
+      'Recibe el ID token de Google Identity Services. Si no hay cuenta con ese correo, la crea ' +
+      '(sin contraseña y con el correo verificado). Si ya existe una con contraseña, la enlaza ' +
+      'con Google, **borra su contraseña** y cierra sus otras sesiones: desde entonces se entra ' +
+      'con Google. Responde como el login.',
+  })
+  @ApiOkResponse({ standardSchema: authResponseSchema })
+  @ApiValidationErrorResponse()
+  @ApiErrorResponse(
+    401,
+    '`invalid_google_token`: el token no es válido o el correo no está verificado',
+  )
+  @ApiErrorResponse(
+    429,
+    '`too_many_attempts`: demasiados fallos desde esta IP; `Retry-After` dice los segundos a esperar',
+  )
+  @ApiErrorResponse(503, '`google_login_unavailable`: la API no tiene configurado Google')
+  async google(
+    @Body({ schema: googleLoginBodySchema }) body: GoogleLoginBody,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<AuthResponse> {
+    return this.respond(reply, await this.auth.loginWithGoogle(body, clientInfo(request)));
   }
 
   @Public()

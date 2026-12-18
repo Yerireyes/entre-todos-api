@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accountNameFromGoogle,
   ATTEMPT_LIMITS,
   attemptRetryAfterSeconds,
   classifyRefreshAttempt,
   expiredSessionsCutoff,
+  planGoogleSignIn,
   REFRESH_REUSE_GRACE_MS,
   type RefreshSessionState,
 } from './auth.js';
@@ -91,5 +93,48 @@ describe('expiredSessionsCutoff', () => {
 
   it('acepta otra retención', () => {
     expect(expiredSessionsCutoff(now, 0)).toEqual(now);
+  });
+});
+
+describe('planGoogleSignIn', () => {
+  it('si la cuenta de Google ya está enlazada, entra en ella', () => {
+    expect(planGoogleSignIn('u1', { id: 'u2', hasPassword: true })).toEqual({
+      kind: 'sign_in',
+      userId: 'u1',
+    });
+  });
+
+  it('enlaza la cuenta con su correo; si tenía contraseña, se borra', () => {
+    expect(planGoogleSignIn(null, { id: 'u2', hasPassword: true })).toEqual({
+      kind: 'link',
+      userId: 'u2',
+      dropPassword: true,
+    });
+    expect(planGoogleSignIn(null, { id: 'u2', hasPassword: false })).toEqual({
+      kind: 'link',
+      userId: 'u2',
+      dropPassword: false,
+    });
+  });
+
+  it('sin cuenta con ese correo, se crea', () => {
+    expect(planGoogleSignIn(null, null)).toEqual({ kind: 'create' });
+  });
+});
+
+describe('accountNameFromGoogle', () => {
+  it('usa el nombre de Google, sin espacios de más', () => {
+    expect(accountNameFromGoogle('  Ana   María ', 'ana@x.com')).toBe('Ana María');
+  });
+
+  it('lo recorta a 40 caracteres', () => {
+    const name = accountNameFromGoogle('a'.repeat(50), 'ana@x.com');
+    expect(name).toBe('a'.repeat(40));
+  });
+
+  it('sin un nombre útil, usa la parte local del correo', () => {
+    expect(accountNameFromGoogle(null, 'ana.reyes@x.com')).toBe('ana.reyes');
+    expect(accountNameFromGoogle('A', 'ana.reyes@x.com')).toBe('ana.reyes');
+    expect(accountNameFromGoogle('', 'b@x.com')).toBe('Usuario');
   });
 });

@@ -14,12 +14,19 @@ const authEnvSchema = z.object({
     ),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  /**
+   * ID de cliente OAuth de Google (público). Varios separados por comas (web, móvil…). Sin él,
+   * entrar con Google responde 503.
+   */
+  GOOGLE_CLIENT_ID: z.string().optional(),
 });
 
 export interface AuthConfig {
   jwtSecret: string;
   accessTokenTtlSeconds: number;
   refreshTokenTtlDays: number;
+  /** Destinatarios válidos de los ID tokens de Google. Vacío = entrar con Google desactivado. */
+  googleClientIds: string[];
   /** Cookies solo por HTTPS fuera de desarrollo y tests. */
   secureCookies: boolean;
 }
@@ -35,6 +42,10 @@ export function parseAuthConfig(env: Env, source: NodeJS.ProcessEnv = process.en
     jwtSecret: result.data.JWT_SECRET,
     accessTokenTtlSeconds: result.data.ACCESS_TOKEN_TTL_SECONDS,
     refreshTokenTtlDays: result.data.REFRESH_TOKEN_TTL_DAYS,
+    googleClientIds: (result.data.GOOGLE_CLIENT_ID ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
     secureCookies: env.NODE_ENV === 'production',
   };
 }
