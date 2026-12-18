@@ -35,22 +35,32 @@ Usar la conexión **directa** de Neon (el host sin `-pooler`): sobran conexiones
 
 ## Variables de entorno
 
-| Variable                | `api` | `worker` | Valor                                                           |
-| ----------------------- | :---: | :------: | --------------------------------------------------------------- |
-| `DATABASE_URL`          |  ✓¹   |    ✓     | Dueño de Neon (conexión directa)                                |
-| `API_DATABASE_URL`      |   ✓   |          | `entre_todos_app` con su contraseña                             |
-| `REDIS_URL`             |   ✓   |    ✓     | Redis Cloud                                                     |
-| `JWT_SECRET`            |   ✓   |          | 48 bytes aleatorios en base64 (ver `.env.example`)              |
-| `WEB_ORIGIN`            |   ✓   |          | Dominio de Vercel (separados por comas si hay varios)           |
-| `TRUST_PROXY`           |   ✓   |          | `2` con el reenvío de Vercel; `1` si se llama directo a Railway |
-| `LOG_LEVEL`             |   ✓   |    ✓     | `info`                                                          |
-| `PORT`                  |   ✓   |          | `8080`, el puerto del dominio público                           |
-| `CLOSE_PERIODS_CRON`    |       |    ✓     | Opcional (por defecto, cada hora a los 5 min)                   |
-| `SESSIONS_CLEANUP_CRON` |       |    ✓     | Opcional (por defecto, 03:30 UTC)                               |
+| Variable                | `api` | `worker` | Valor                                                                                 |
+| ----------------------- | :---: | :------: | ------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          |  ✓¹   |    ✓     | Dueño de Neon (conexión directa)                                                      |
+| `API_DATABASE_URL`      |   ✓   |          | `entre_todos_app` con su contraseña                                                   |
+| `REDIS_URL`             |   ✓   |    ✓     | Redis Cloud                                                                           |
+| `JWT_SECRET`            |   ✓   |          | 48 bytes aleatorios en base64 (ver `.env.example`)                                    |
+| `WEB_ORIGIN`            |   ✓   |          | Dominio de Vercel (separados por comas si hay varios)                                 |
+| `TRUST_PROXY`           |   ✓   |          | `2` con el reenvío de Vercel; `1` si se llama directo a Railway                       |
+| `GOOGLE_CLIENT_ID`      |   ✓   |          | Opcional: ID de cliente OAuth de Google (ver abajo); sin él, entrar con Google da 503 |
+| `LOG_LEVEL`             |   ✓   |    ✓     | `info`                                                                                |
+| `PORT`                  |   ✓   |          | `8080`, el puerto del dominio público                                                 |
+| `CLOSE_PERIODS_CRON`    |       |    ✓     | Opcional (por defecto, cada hora a los 5 min)                                         |
+| `SESSIONS_CLEANUP_CRON` |       |    ✓     | Opcional (por defecto, 03:30 UTC)                                                     |
 
 `NODE_ENV=production` ya viene en la imagen. Si `PORT` no coincide con el puerto del dominio público, la API arranca pero no le llega tráfico ni pasa la comprobación de salud.
 
 ¹ Solo para el paso previo de migraciones, que corre con las variables del servicio.
+
+### Cliente de Google (entrar con Google)
+
+Lo crea una persona, una vez, en [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (ADR 0011):
+
+1. Crear un proyecto (o usar uno) y configurar la pantalla de consentimiento de OAuth: tipo «Externo», nombre de la app y correo de contacto. Solo pide `email`, `profile` y `openid`, que no requieren revisión de Google.
+2. «Crear credenciales» → «ID de cliente de OAuth» → «Aplicación web».
+3. «Orígenes de JavaScript autorizados»: el dominio de Vercel y `http://localhost:5173`. No hacen falta URIs de redirección.
+4. Copiar el **ID de cliente** (`….apps.googleusercontent.com`; es público, no es un secreto) a `GOOGLE_CLIENT_ID` del servicio `api` y dárselo al frontend.
 
 ## Cada release
 
