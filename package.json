@@ -1,6 +1,6 @@
 {
   "name": "entre-todos-api",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "description": "API y worker de Entre Todos: reparto justo de las tareas del hogar en familia, con puntos por esfuerzo, metas y penitencias.",
   "type": "module",
