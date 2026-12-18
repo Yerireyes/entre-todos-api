@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.12.2...v0.13.0) (2026-12-18)
+
+
+### Nuevas funcionalidades
+
+* **families:** editar la familia con cambios de periodo programados [API-FAM-0023] ([#39](https://github.com/Yerireyes/entre-todos-api/issues/39)) ([d47782d](https://github.com/Yerireyes/entre-todos-api/commit/d47782dfb19d353c5e9d53c748d112e8dd1ab35c))
+
 ## [0.12.2](https://github.com/Yerireyes/entre-todos-api/compare/v0.12.1...v0.12.2) (2026-12-17)
 
 
