@@ -78,6 +78,13 @@
       "when": 1797540414005,
       "tag": "0010_cambios_de_periodo_programados",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797556512191,
+      "tag": "0011_nombre_de_categoria_sin_mayusculas",
+      "breakpoints": true
     }
   ]
 }

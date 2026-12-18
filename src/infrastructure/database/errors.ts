@@ -1,13 +1,28 @@
 const UNIQUE_VIOLATION = '23505';
+const FOREIGN_KEY_VIOLATION = '23503';
+
+interface PostgresError {
+  code?: unknown;
+  constraint_name?: unknown;
+}
 
 /**
- * La consulta violó una restricción única. Drizzle envuelve el error de postgres.js; el código
- * SQLSTATE puede estar en el propio error o en `cause`.
+ * El error de postgres.js que causó el fallo, si lo hay. Drizzle lo envuelve: puede ser el propio
+ * error o su `cause`.
  */
-export function isUniqueViolation(error: unknown): boolean {
+function postgresErrors(error: unknown): PostgresError[] {
   const candidates = [error, (error as { cause?: unknown } | null)?.cause];
-  return candidates.some(
-    (e) =>
-      typeof e === 'object' && e !== null && (e as { code?: unknown }).code === UNIQUE_VIOLATION,
+  return candidates.filter((e): e is PostgresError => typeof e === 'object' && e !== null);
+}
+
+/** La consulta violó una restricción única. */
+export function isUniqueViolation(error: unknown): boolean {
+  return postgresErrors(error).some((e) => e.code === UNIQUE_VIOLATION);
+}
+
+/** La consulta violó esa clave foránea: la fila a la que apunta ya no existe. */
+export function isForeignKeyViolation(error: unknown, constraint: string): boolean {
+  return postgresErrors(error).some(
+    (e) => e.code === FOREIGN_KEY_VIOLATION && e.constraint_name === constraint,
   );
 }

@@ -1,28 +1,40 @@
 import { Injectable } from '@nestjs/common';
 import { FamilyNotFoundError, TaskNotFoundError } from '../../../application/errors.js';
 import type {
+  CatalogCategory,
   CatalogTask,
+  CategoryList,
+  CreateCategoryBody,
   CreateTaskBody,
   FamilyCatalog,
+  ReorderCategoriesBody,
+  UpdateCategoryBody,
   UpdateTaskBody,
 } from '../../../contracts/index.js';
-import { canManageCatalog } from '../../../domain/index.js';
+import { canManageCatalog, isCompleteCategoryOrder } from '../../../domain/index.js';
 import {
   CannotManageCatalogError,
+  CategoryHasTasksError,
+  CategoryNameTakenError,
   CategoryNotFoundError,
+  CategoryOrderOutdatedError,
   TaskNameTakenError,
 } from './catalog.errors.js';
 import {
   CatalogAccessReader,
   CatalogRepository,
+  DuplicateCategoryNameError,
   DuplicateTaskNameError,
+  MissingCategoryError,
   type CatalogAccess,
+  type CategoryRecord,
   type TaskRecord,
 } from './ports.js';
 
 /**
  * El catálogo de tareas de cada familia: lo ve cualquier miembro y lo editan quienes tienen
  * permiso (`canManageCatalog`). Las tareas no se borran: tienen historial, así que se desactivan.
+ * Las categorías sí se quitan, pero solo vacías.
  */
 @Injectable()
 export class CatalogService {
@@ -41,7 +53,7 @@ export class CatalogService {
     ]);
     return {
       canManage,
-      categories: categories.map(({ id, name, icon }) => ({ id, name, icon })),
+      categories: categories.map(toCategory),
       tasks: tasks.map(toTask),
     };
   }
@@ -69,6 +81,56 @@ export class CatalogService {
     return toTask(task);
   }
 
+  async createCategory(
+    userId: string,
+    familyId: string,
+    body: CreateCategoryBody,
+  ): Promise<CatalogCategory> {
+    await this.requireManager(userId, familyId);
+    const category = await uniqueCategoryName(() => this.catalog.createCategory(familyId, body));
+    return toCategory(category);
+  }
+
+  /** Renombra la categoría o cambia su icono. */
+  async updateCategory(
+    userId: string,
+    familyId: string,
+    categoryId: string,
+    body: UpdateCategoryBody,
+  ): Promise<CatalogCategory> {
+    await this.requireManager(userId, familyId);
+    const category = await uniqueCategoryName(() =>
+      this.catalog.updateCategory(familyId, categoryId, body),
+    );
+    if (!category) throw new CategoryNotFoundError();
+    return toCategory(category);
+  }
+
+  /**
+   * Guarda el orden en que se muestran. La lista debe tener todas las categorías actuales: si
+   * alguien creó o quitó una mientras tanto, se rechaza para no dejar una fuera de sitio.
+   */
+  async reorderCategories(
+    userId: string,
+    familyId: string,
+    { categoryIds }: ReorderCategoriesBody,
+  ): Promise<CategoryList> {
+    await this.requireManager(userId, familyId);
+    const categories = await this.catalog.reorderCategories(familyId, (currentIds) => {
+      if (!isCompleteCategoryOrder(currentIds, categoryIds)) throw new CategoryOrderOutdatedError();
+      return categoryIds;
+    });
+    return { categories: categories.map(toCategory) };
+  }
+
+  /** Solo se quita una categoría sin tareas (también desactivadas). */
+  async removeCategory(userId: string, familyId: string, categoryId: string): Promise<void> {
+    await this.requireManager(userId, familyId);
+    const result = await this.catalog.removeCategory(familyId, categoryId);
+    if (result === 'not_found') throw new CategoryNotFoundError();
+    if (result === 'has_tasks') throw new CategoryHasTasksError();
+  }
+
   /** @throws FamilyNotFoundError si no existe o el usuario no es miembro activo (404). */
   private async requireMember(userId: string, familyId: string): Promise<CatalogAccess> {
     const access = await this.access.find(familyId, userId);
@@ -83,7 +145,10 @@ export class CatalogService {
     return access;
   }
 
-  /** Las categorías no se borran, así que basta con comprobarla antes de guardar. */
+  /**
+   * Comprueba la categoría antes de guardar, para responder sin intentar el cambio. Si se quita
+   * justo después, la BD rechaza la tarea (`MissingCategoryError`).
+   */
   private async assertCategory(familyId: string, categoryId: string | null): Promise<void> {
     if (categoryId && !(await this.catalog.hasCategory(familyId, categoryId))) {
       throw new CategoryNotFoundError();
@@ -91,14 +156,31 @@ export class CatalogService {
   }
 }
 
-/** La unicidad del nombre la garantiza la BD: dos altas simultáneas no pueden colarse. */
+/**
+ * La unicidad del nombre y que la categoría exista los garantiza la BD: dos cambios simultáneos
+ * no pueden colarse.
+ */
 async function uniqueName<T>(save: () => Promise<T>): Promise<T> {
   try {
     return await save();
   } catch (error) {
     if (error instanceof DuplicateTaskNameError) throw new TaskNameTakenError();
+    if (error instanceof MissingCategoryError) throw new CategoryNotFoundError();
     throw error;
   }
+}
+
+async function uniqueCategoryName<T>(save: () => Promise<T>): Promise<T> {
+  try {
+    return await save();
+  } catch (error) {
+    if (error instanceof DuplicateCategoryNameError) throw new CategoryNameTakenError();
+    throw error;
+  }
+}
+
+function toCategory({ id, name, icon }: CategoryRecord): CatalogCategory {
+  return { id, name, icon };
 }
 
 function toTask(task: TaskRecord): CatalogTask {

@@ -257,7 +257,11 @@ export const taskCategories = pgTable(
     icon: text(),
     sortOrder: smallint().notNull().default(0),
   },
-  (t) => [unique().on(t.familyId, t.name), ...onlyMyFamilies(t.familyId)],
+  (t) => [
+    // Como en las tareas: «Jardín» y «jardín» serían la misma categoría en la pantalla.
+    uniqueIndex('task_categories_family_name_lower_key').on(t.familyId, sql`lower(${t.name})`),
+    ...onlyMyFamilies(t.familyId),
+  ],
 );
 
 export const tasks = pgTable(

@@ -128,6 +128,7 @@ Ramas por historia, PRs con squash y versiones automáticas con release-please: 
 - [x] Historial de periodos cerrados: metas, puntos y penitencias de cada miembro
 - [x] Ajustes de puntos: bonos y descuentos de un admin, con su motivo
 - [x] Editar la familia: nombre y ajustes al momento; meta y periodos desde el próximo periodo
+- [x] Categorías del catálogo: crear, renombrar, ordenar y quitar las que no tienen tareas
 - [x] Row-Level Security: la base de datos aísla cada familia aunque una consulta olvide filtrar (ADR 0006)
 - [x] Despliegue en producción con release automático (ADR 0010)
 - [ ] Notificaciones push
