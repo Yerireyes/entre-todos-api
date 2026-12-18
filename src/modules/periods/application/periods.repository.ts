@@ -1,11 +1,11 @@
 import type {
+  AppliedPeriodChange,
+  FamilyPeriodState,
   MemberPeriodOutcome,
   MemberTargetInput,
   PenaltyRule,
   PeriodBounds,
-  PeriodType,
   PointEntry,
-  WeekStartsOn,
 } from '../../../domain/index.js';
 
 /**
@@ -25,16 +25,20 @@ export abstract class PeriodsRepository {
 
   /** Guarda resultados y penitencias de forma atómica e idempotente. */
   abstract saveClosure(closure: PeriodClosure): Promise<ClosureSaved>;
+
+  /**
+   * Aplica el cambio programado que vencía en `effectiveFrom`: guarda la configuración nueva y
+   * borra el cambio. Si entretanto el cambio programado ya no es ese, no hace nada.
+   */
+  abstract applyPendingChange(
+    familyId: string,
+    effectiveFrom: Date,
+    applied: AppliedPeriodChange,
+  ): Promise<void>;
 }
 
-export interface FamilyPeriodSettings {
+export interface FamilyPeriodSettings extends FamilyPeriodState {
   id: string;
-  timezone: string;
-  weekStartsOn: WeekStartsOn;
-  periodType: PeriodType;
-  periodAnchor: Date | null;
-  targetPoints: number | null;
-  createdAt: Date;
 }
 
 export interface ActivePenaltyRule extends PenaltyRule {

@@ -30,6 +30,8 @@ erDiagram
     period_type period_type
     int target_points "meta familiar por periodo"
     jsonb settings
+    timestamptz periods_since "inicio de la configuración actual"
+    jsonb pending_change "cambio programado"
   }
   members {
     uuid id
@@ -73,3 +75,13 @@ erDiagram
 5. Para cada miembro que no cumplió, evalúa las `penalty_rules` con su historial y crea `penalty_assignments`.
 
 La lógica pura de los pasos 3 a 5 está en [`src/domain`](../src/domain) y tiene tests.
+
+## Cambios de meta y de periodos
+
+El periodo en curso termina siempre con las reglas con las que empezó. Un cambio de meta, zona horaria, día de inicio o tipo de periodo (semanal ↔ quincenal) se guarda en `families.pending_change`, con `effectiveFrom` = fin del periodo en curso al guardarlo. Hasta entonces la API lo muestra como `pendingChange` y se puede reemplazar o anular.
+
+- Desde `effectiveFrom`, el progreso y los registros ya usan la configuración nueva.
+- El worker cierra primero el periodo que acaba de terminar, con sus reglas, y después aplica el cambio: copia los valores a sus columnas y, si cambió la estructura, pone `period_anchor` y `periods_since` en `effectiveFrom`. Mientras no lo aplica, la API no acepta otro cambio de periodos (`409 period_change_in_progress`).
+- Si cambia la zona o el día de inicio, el primer periodo nuevo puede empezar antes de `effectiveFrom`: se recorta (periodo de transición) y su meta se reduce en proporción a su duración. De semanal a quincenal con el mismo día de inicio no hay transición.
+
+La lógica está en [`src/domain/family-periods.ts`](../src/domain/family-periods.ts).

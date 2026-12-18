@@ -10,9 +10,10 @@ import {
   taskLogs,
 } from '../../../infrastructure/database/schema.js';
 import type { Database } from '../../../infrastructure/database/client.js';
-import type { PeriodBounds, WeekStartsOn } from '../../../domain/index.js';
+import type { AppliedPeriodChange, PeriodBounds, WeekStartsOn } from '../../../domain/index.js';
 import { and, asc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import { DATABASE } from '../../../infrastructure/database/database.module.js';
+import { fromStoredPendingChange } from '../../../infrastructure/database/pending-period-change.js';
 import {
   PeriodsRepository,
   type ClosureSaved,
@@ -37,11 +38,33 @@ export class DrizzlePeriodsRepository extends PeriodsRepository {
         weekStartsOn: families.weekStartsOn,
         periodType: families.periodType,
         periodAnchor: families.periodAnchor,
+        periodsSince: families.periodsSince,
+        pendingChange: families.pendingChange,
         targetPoints: families.targetPoints,
         createdAt: families.createdAt,
       })
       .from(families);
-    return rows.map((row) => ({ ...row, weekStartsOn: row.weekStartsOn as WeekStartsOn }));
+    return rows.map((row) => ({
+      ...row,
+      weekStartsOn: row.weekStartsOn as WeekStartsOn,
+      pendingChange: fromStoredPendingChange(row.pendingChange),
+    }));
+  }
+
+  async applyPendingChange(
+    familyId: string,
+    effectiveFrom: Date,
+    applied: AppliedPeriodChange,
+  ): Promise<void> {
+    await this.db
+      .update(families)
+      .set({ ...applied, pendingChange: null })
+      .where(
+        and(
+          eq(families.id, familyId),
+          sql`(${families.pendingChange} ->> 'effectiveFrom') = ${effectiveFrom.toISOString()}`,
+        ),
+      );
   }
 
   async loadContext(

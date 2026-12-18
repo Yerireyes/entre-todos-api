@@ -14,12 +14,17 @@ export interface MemberTargetInput {
  * - El resto de la meta familiar (meta familiar - metas fijas) se reparte entre los demás
  *   en proporción a su capacidad, con el método del mayor resto, para que la suma sea exacta.
  * - Sin meta familiar, quien no tiene meta fija queda con meta 0 (no se evalúa).
+ * - En un periodo de transición más corto (`share` < 1), la meta familiar y las fijas se
+ *   reducen en proporción, redondeadas.
  */
 export function computeMemberTargets(
   familyTargetPoints: number | null,
   members: readonly MemberTargetInput[],
+  share = 1,
 ): Map<string, number> {
   assertNonNegativeInteger(familyTargetPoints ?? 0, 'familyTargetPoints');
+  if (!(share > 0 && share <= 1)) throw new RangeError(`share fuera de rango: ${share}`);
+  const scaled = (points: number) => Math.round(points * share);
 
   const targets = new Map<string, number>();
   const shared: MemberTargetInput[] = [];
@@ -29,15 +34,15 @@ export function computeMemberTargets(
     assertNonNegativeInteger(member.capacityPercent, 'capacityPercent');
     if (member.targetPoints !== null) {
       assertNonNegativeInteger(member.targetPoints, 'targetPoints');
-      targets.set(member.memberId, member.targetPoints);
-      fixedTotal += member.targetPoints;
+      targets.set(member.memberId, scaled(member.targetPoints));
+      fixedTotal += scaled(member.targetPoints);
     } else {
       targets.set(member.memberId, 0);
       shared.push(member);
     }
   }
 
-  const remaining = Math.max(0, (familyTargetPoints ?? 0) - fixedTotal);
+  const remaining = Math.max(0, scaled(familyTargetPoints ?? 0) - fixedTotal);
   for (const [memberId, points] of distributeByCapacity(remaining, shared)) {
     targets.set(memberId, points);
   }
@@ -121,8 +126,9 @@ export function computePeriodProgress(
   members: readonly MemberTargetInput[],
   earned: Iterable<PointEntry>,
   pending: Iterable<PointEntry>,
+  share = 1,
 ): MemberProgress[] {
-  const targets = computeMemberTargets(familyTargetPoints, members);
+  const targets = computeMemberTargets(familyTargetPoints, members, share);
   const pendingByMember = sumPointsByMember(pending);
   return evaluatePeriod(targets, sumPointsByMember(earned)).map((outcome) => ({
     ...outcome,

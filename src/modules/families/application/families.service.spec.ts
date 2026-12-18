@@ -7,9 +7,10 @@ import {
   AdminRequiresAccountError,
   LastAdminError,
   NotFamilyAdminError,
+  PeriodChangeInProgressError,
 } from './families.errors.js';
 import { FamiliesService } from './families.service.js';
-import { InMemoryAccounts, InMemoryFamilies } from './testing/in-memory.js';
+import { FixedClock, InMemoryAccounts, InMemoryFamilies } from './testing/in-memory.js';
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ const body = {
 
 let families: InMemoryFamilies;
 let accounts: InMemoryAccounts;
+let clock: FixedClock;
 let service: FamiliesService;
 const ana = randomUUID();
 const beto = randomUUID();
@@ -32,7 +34,8 @@ beforeEach(() => {
   accounts = new InMemoryAccounts();
   accounts.names.set(ana, 'Ana');
   accounts.names.set(beto, 'Beto');
-  service = new FamiliesService(families, accounts);
+  clock = new FixedClock();
+  service = new FamiliesService(families, accounts, clock);
 });
 
 /** Añade a Beto como miembro con cuenta y el rol indicado. */
@@ -244,6 +247,96 @@ describe('FamiliesService', () => {
       await expect(
         service.updateMember(ana, familyId, randomUUID(), { active: false }),
       ).rejects.toBeInstanceOf(MemberNotFoundError);
+    });
+  });
+  describe('editar la familia', () => {
+    // FixedClock: martes 15 de diciembre de 2026, 07:00 en Lima → la semana acaba el lunes 21.
+    const nextMonday = '2026-12-21T05:00:00.000Z';
+    let familyId: string;
+
+    beforeEach(async () => {
+      familyId = (await service.create(ana, body)).id;
+    });
+
+    it('el nombre y los ajustes cambian al momento, cada clave por separado', async () => {
+      const family = await service.update(ana, familyId, {
+        name: 'Los Reyes',
+        settings: { adultsCanManageCatalog: true },
+      });
+      expect(family).toMatchObject({
+        name: 'Los Reyes',
+        settings: { ...DEFAULT_FAMILY_SETTINGS, adultsCanManageCatalog: true },
+        pendingChange: null,
+      });
+    });
+
+    it('la meta y la configuración de periodos quedan programadas para el próximo periodo', async () => {
+      const family = await service.update(ana, familyId, { targetPoints: 120, weekStartsOn: 4 });
+      expect(family).toMatchObject({
+        targetPoints: null,
+        weekStartsOn: 1,
+        pendingChange: { effectiveFrom: nextMonday, targetPoints: 120, weekStartsOn: 4 },
+      });
+    });
+
+    it('una segunda edición se combina con lo programado', async () => {
+      await service.update(ana, familyId, { targetPoints: 120 });
+      const family = await service.update(ana, familyId, { periodType: 'biweekly' });
+      expect(family.pendingChange).toEqual({
+        effectiveFrom: nextMonday,
+        targetPoints: 120,
+        periodType: 'biweekly',
+      });
+    });
+
+    it('cuando el cambio ya está en vigor se muestra aplicado', async () => {
+      await service.update(ana, familyId, { targetPoints: 120 });
+      clock.current = new Date('2026-12-21T05:30:00Z');
+      expect(await service.get(ana, familyId)).toMatchObject({
+        targetPoints: 120,
+        pendingChange: null,
+      });
+    });
+
+    it('mientras el worker no aplica el cambio vencido, no se programa otro ni se anula', async () => {
+      await service.update(ana, familyId, { targetPoints: 120 });
+      clock.current = new Date('2026-12-21T05:30:00Z');
+
+      await expect(service.update(ana, familyId, { targetPoints: 90 })).rejects.toBeInstanceOf(
+        PeriodChangeInProgressError,
+      );
+      await expect(service.cancelPendingChange(ana, familyId)).rejects.toBeInstanceOf(
+        PeriodChangeInProgressError,
+      );
+      // El nombre sí se puede cambiar.
+      expect(await service.update(ana, familyId, { name: 'Los Reyes' })).toMatchObject({
+        name: 'Los Reyes',
+      });
+    });
+
+    it('anular el cambio programado deja la configuración como estaba', async () => {
+      await service.update(ana, familyId, { targetPoints: 120 });
+      await service.cancelPendingChange(ana, familyId);
+      expect(await service.get(ana, familyId)).toMatchObject({
+        targetPoints: null,
+        pendingChange: null,
+      });
+    });
+
+    it('solo un admin puede editarla', async () => {
+      joinBeto('adult');
+      await expect(service.update(beto, familyId, { name: 'Otra' })).rejects.toBeInstanceOf(
+        NotFamilyAdminError,
+      );
+      await expect(service.cancelPendingChange(beto, familyId)).rejects.toBeInstanceOf(
+        NotFamilyAdminError,
+      );
+    });
+
+    it('una familia ajena no existe', async () => {
+      await expect(service.update(beto, familyId, { name: 'Otra' })).rejects.toBeInstanceOf(
+        FamilyNotFoundError,
+      );
     });
   });
 });

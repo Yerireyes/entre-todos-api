@@ -16,6 +16,10 @@ export function toFamily(family: FamilyWithMembers, userId: string): Family {
       childLogsRequireApproval: family.settings.childLogsRequireApproval,
       adultsCanManageCatalog: family.settings.adultsCanManageCatalog,
     },
+    pendingChange: family.pendingChange && {
+      ...family.pendingChange,
+      effectiveFrom: family.pendingChange.effectiveFrom.toISOString(),
+    },
     createdAt: family.createdAt.toISOString(),
     members: family.members.toSorted(compareMembers).map((member) => toMember(member, userId)),
   };

@@ -19,6 +19,17 @@ export class AdminRequiresAccountError extends BusinessError {
   }
 }
 
+/**
+ * El cambio programado ya está en vigor, pero el worker aún no cerró el periodo anterior ni lo
+ * aplicó (tarda hasta una hora tras el cambio de periodo). Hasta entonces no se puede tocar.
+ */
+export class PeriodChangeInProgressError extends BusinessError {
+  readonly code = 'period_change_in_progress';
+  constructor() {
+    super('Se está aplicando el cambio de periodo programado: inténtalo de nuevo en unos minutos');
+  }
+}
+
 export class LastAdminError extends BusinessError {
   readonly code = 'last_admin';
   constructor() {

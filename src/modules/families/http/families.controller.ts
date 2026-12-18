@@ -1,7 +1,18 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -11,9 +22,11 @@ import {
   familySchema,
   idSchema,
   myFamiliesResponseSchema,
+  updateFamilySchema,
   type CreateFamilyBody,
   type Family,
   type FamilySummary,
+  type UpdateFamilyBody,
 } from '../../../contracts/index.js';
 import {
   ApiErrorResponse,
@@ -66,5 +79,48 @@ export class FamiliesController {
     @Param('familyId', { schema: idSchema }) familyId: string,
   ): Promise<Family> {
     return this.families.get(auth.userId, familyId);
+  }
+
+  @Patch(':familyId')
+  @ApiOperation({
+    summary: 'Editar una familia',
+    description:
+      'Solo para admins. Solo cambia lo que se envía. El nombre y `settings` cambian al ' +
+      'momento (cada clave de `settings` por separado). La meta, la zona horaria, el día de ' +
+      'inicio y el tipo de periodo (semanal o quincenal) valen desde el próximo periodo: el ' +
+      'periodo en curso termina con las reglas con las que empezó. Quedan en `pendingChange`, ' +
+      'con la fecha en que entran en vigor. Si cambia la zona o el día de inicio, el primer ' +
+      'periodo nuevo puede ser más corto, con la meta reducida en proporción. Enviar el valor ' +
+      'vigente quita ese campo del cambio programado.',
+  })
+  @ApiOkResponse({ standardSchema: familySchema })
+  @ApiValidationErrorResponse()
+  @ApiErrorResponse(403, '`not_family_admin`: solo un admin de la familia puede hacerlo')
+  @ApiErrorResponse(404, 'La familia no existe o no eres miembro')
+  update(
+    @CurrentUser() auth: AuthContext,
+    @Param('familyId', { schema: idSchema }) familyId: string,
+    @Body({ schema: updateFamilySchema }) body: UpdateFamilyBody,
+  ): Promise<Family> {
+    return this.families.update(auth.userId, familyId, body);
+  }
+
+  @Delete(':familyId/pending-change')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Anular el cambio programado',
+    description:
+      'Solo para admins. Quita `pendingChange`: la meta y los periodos siguen como están. Si ' +
+      'no hay nada programado, no hace nada.',
+  })
+  @ApiNoContentResponse()
+  @ApiValidationErrorResponse()
+  @ApiErrorResponse(403, '`not_family_admin`: solo un admin de la familia puede hacerlo')
+  @ApiErrorResponse(404, 'La familia no existe o no eres miembro')
+  cancelPendingChange(
+    @CurrentUser() auth: AuthContext,
+    @Param('familyId', { schema: idSchema }) familyId: string,
+  ): Promise<void> {
+    return this.families.cancelPendingChange(auth.userId, familyId);
   }
 }

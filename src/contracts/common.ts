@@ -75,6 +75,7 @@ export const API_ERROR_CODES = [
   'not_family_admin',
   'admin_requires_account',
   'last_admin',
+  'period_change_in_progress',
   'account_not_found',
   'member_has_account',
   'member_inactive',

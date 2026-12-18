@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { AppliedPeriodChange } from '../../../domain/index.js';
 import { ClosePeriodsService } from './close-periods.service.js';
 import {
   PeriodsRepository,
@@ -34,6 +35,12 @@ class InMemoryPeriodsRepository extends PeriodsRepository {
       penaltiesAssigned: closure.penalties.length,
     };
   }
+
+  applied: { familyId: string; effectiveFrom: Date; applied: AppliedPeriodChange }[] = [];
+
+  async applyPendingChange(familyId: string, effectiveFrom: Date, applied: AppliedPeriodChange) {
+    this.applied.push({ familyId, effectiveFrom, applied });
+  }
 }
 
 const family: FamilyPeriodSettings = {
@@ -42,6 +49,8 @@ const family: FamilyPeriodSettings = {
   weekStartsOn: 1,
   periodType: 'weekly',
   periodAnchor: null,
+  periodsSince: null,
+  pendingChange: null,
   targetPoints: 100,
   createdAt: new Date('2026-11-01T00:00:00Z'),
 };
@@ -108,5 +117,80 @@ describe('ClosePeriodsService', () => {
     const summary = await new ClosePeriodsService(repository).closeDuePeriods(now);
     expect(summary.failedFamilyIds).toEqual(['rota']);
     expect(summary.periodsClosed).toBe(1);
+  });
+
+  it('cierra la semana con la meta vieja y después aplica el cambio programado', async () => {
+    const repository = new InMemoryPeriodsRepository(
+      [
+        {
+          ...family,
+          pendingChange: { targetPoints: 200, effectiveFrom: new Date('2026-12-14T06:00:00Z') },
+        },
+      ],
+      baseContext,
+    );
+    await new ClosePeriodsService(repository, () => 0).closeDuePeriods(now);
+
+    expect(repository.saved[0]?.outcomes.map((outcome) => outcome.targetPoints)).toEqual([80, 20]);
+    expect(repository.applied).toEqual([
+      {
+        familyId: 'familia',
+        effectiveFrom: new Date('2026-12-14T06:00:00Z'),
+        applied: expect.objectContaining({ targetPoints: 200, periodsSince: null }),
+      },
+    ]);
+  });
+
+  it('no aplica un cambio programado que aún no está en vigor', async () => {
+    const repository = new InMemoryPeriodsRepository(
+      [
+        {
+          ...family,
+          pendingChange: { targetPoints: 200, effectiveFrom: new Date('2026-12-21T06:00:00Z') },
+        },
+      ],
+      baseContext,
+    );
+    await new ClosePeriodsService(repository).closeDuePeriods(now);
+    expect(repository.applied).toEqual([]);
+  });
+
+  it('un periodo de transición se cierra con la meta proporcional a su duración', async () => {
+    // Del lunes 7 al jueves 10 (3 de 7 días): meta familiar 100 → 43.
+    const thursday = new Date('2026-12-10T06:00:00Z');
+    const repository = new InMemoryPeriodsRepository(
+      [
+        {
+          ...family,
+          weekStartsOn: 4,
+          periodAnchor: new Date('2026-12-07T06:00:00Z'),
+          periodsSince: new Date('2026-12-07T06:00:00Z'),
+        },
+      ],
+      baseContext,
+    );
+    await new ClosePeriodsService(repository, () => 0).closeDuePeriods(
+      new Date(thursday.getTime() + 65 * 60_000),
+    );
+
+    const [closure] = repository.saved;
+    expect(closure?.period).toEqual({ start: new Date('2026-12-07T06:00:00Z'), end: thursday });
+    expect(closure?.outcomes.map((outcome) => outcome.targetPoints)).toEqual([34, 9]);
+  });
+
+  it('no cierra un periodo anterior a la configuración actual (ya se cerró antes del cambio)', async () => {
+    const repository = new InMemoryPeriodsRepository(
+      [
+        {
+          ...family,
+          weekStartsOn: 4,
+          periodAnchor: new Date('2026-12-14T06:00:00Z'),
+          periodsSince: new Date('2026-12-14T06:00:00Z'),
+        },
+      ],
+      baseContext,
+    );
+    await new ClosePeriodsService(repository).closeDuePeriods(now);
+    expect(repository.saved).toHaveLength(0);
   });
 });

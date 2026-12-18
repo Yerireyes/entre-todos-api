@@ -22,6 +22,7 @@ export const periodProgressSchema = z
   .object({
     /** Intervalo semiabierto [start, end), calculado en la zona horaria de la familia. */
     period: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
+    /** Meta familiar de este periodo; en un periodo de transición, ya reducida en proporción. */
     familyTargetPoints: z.int().nullable(),
     /** Miembros activos, en el orden de la familia (admins, adultos y niños). */
     members: z.array(memberProgressSchema),

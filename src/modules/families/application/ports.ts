@@ -2,7 +2,14 @@
  * Puertos del módulo de familias. El servicio depende de estas clases abstractas; Drizzle las
  * implementa y los tests usan dobles en memoria.
  */
-import type { FamilySettings, MemberRole, PeriodType } from '../../../domain/index.js';
+import type {
+  FamilyPeriodState,
+  FamilySettings,
+  MemberRole,
+  PendingPeriodChange,
+  PeriodType,
+  WeekStartsOn,
+} from '../../../domain/index.js';
 
 export interface MemberRecord {
   id: string;
@@ -18,15 +25,23 @@ export interface MemberRecord {
   createdAt: Date;
 }
 
-export interface FamilyRecord {
+export interface FamilyRecord extends FamilyPeriodState {
   id: string;
   name: string;
-  timezone: string;
-  weekStartsOn: number;
-  periodType: PeriodType;
-  targetPoints: number | null;
   settings: FamilySettings;
-  createdAt: Date;
+}
+
+/** Cambios de una familia; un campo ausente no se toca. */
+export interface FamilyPatch {
+  name?: string;
+  settings?: FamilySettings;
+  timezone?: string;
+  weekStartsOn?: WeekStartsOn;
+  periodType?: PeriodType;
+  targetPoints?: number | null;
+  periodAnchor?: Date | null;
+  periodsSince?: Date | null;
+  pendingChange?: PendingPeriodChange | null;
 }
 
 export interface FamilyWithMembers extends FamilyRecord {
@@ -36,7 +51,7 @@ export interface FamilyWithMembers extends FamilyRecord {
 export interface NewFamily {
   name: string;
   timezone: string;
-  weekStartsOn: number;
+  weekStartsOn: WeekStartsOn;
   periodType: PeriodType;
   targetPoints: number | null;
   createdByUserId: string;
@@ -93,6 +108,15 @@ export abstract class FamiliesRepository {
   /** Miembros activos del usuario, de la familia más antigua a la más reciente. */
   abstract listMemberships(userId: string): Promise<MembershipRecord[]>;
   abstract addMember(familyId: string, member: NewMember): Promise<MemberRecord>;
+  /**
+   * Cambia la familia de forma atómica: la bloquea, calcula los cambios con `decide` sobre su
+   * estado actual y los guarda. Así dos ediciones simultáneas no se pisan el cambio programado.
+   * Devuelve la familia actualizada, o `null` si no existe.
+   */
+  abstract updateFamily(
+    familyId: string,
+    decide: (current: FamilyRecord) => FamilyPatch,
+  ): Promise<FamilyWithMembers | null>;
   /**
    * Aplica `patch` al miembro de forma atómica: bloquea los miembros de la familia, ejecuta
    * `guard` con su estado actual y solo entonces guarda. Así dos cambios simultáneos no pueden

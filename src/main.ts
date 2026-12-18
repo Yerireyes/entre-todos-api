@@ -6,6 +6,7 @@ import { AppModule } from './app.module.js';
 import { ENV, parseEnv, type Env } from './config/env.js';
 import { loadDotEnv } from './config/load-env.js';
 import { configureHttp } from './infrastructure/http/configure-http.js';
+import { configureCors } from './infrastructure/http/cors.js';
 import { setupOpenApi } from './infrastructure/http/openapi.js';
 
 async function bootstrap(): Promise<void> {
@@ -23,12 +24,7 @@ async function bootstrap(): Promise<void> {
 
   const env = app.get<Env>(ENV);
   await configureHttp(app);
-  app.enableCors({
-    origin: env.WEB_ORIGIN.split(','),
-    credentials: true,
-    // El navegador oculta las cabeceras no estándar: el cliente necesita saber cuánto esperar (429).
-    exposedHeaders: ['Retry-After'],
-  });
+  configureCors(app, env.WEB_ORIGIN);
   app.enableShutdownHooks();
   setupOpenApi(app);
 
