@@ -22,6 +22,14 @@ export class FamilyNotFoundError extends BusinessError {
   }
 }
 
+/** Es miembro de la familia, pero la acción es solo para admins. */
+export class NotFamilyAdminError extends BusinessError {
+  readonly code = 'not_family_admin';
+  constructor() {
+    super('Solo un admin de la familia puede hacer esto');
+  }
+}
+
 /** El miembro no existe en esa familia. */
 export class MemberNotFoundError extends BusinessError {
   readonly code = 'member_not_found';

@@ -1,16 +1,8 @@
 /**
  * Errores de negocio del módulo. El filtro global los traduce a estados y conserva su `code`.
- * `FamilyNotFoundError` es compartido: vive en `application/errors.ts`.
+ * `FamilyNotFoundError` y `NotFamilyAdminError` son compartidos: viven en `application/errors.ts`.
  */
 import { BusinessError } from '../../../application/errors.js';
-
-/** Es miembro de la familia, pero la acción es solo para admins. */
-export class NotFamilyAdminError extends BusinessError {
-  readonly code = 'not_family_admin';
-  constructor() {
-    super('Solo un admin de la familia puede hacer esto');
-  }
-}
 
 export class AdminRequiresAccountError extends BusinessError {
   readonly code = 'admin_requires_account';

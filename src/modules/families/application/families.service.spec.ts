@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FamilyNotFoundError, MemberNotFoundError } from '../../../application/errors.js';
+import {
+  FamilyNotFoundError,
+  MemberNotFoundError,
+  NotFamilyAdminError,
+} from '../../../application/errors.js';
 import { DEFAULT_FAMILY_SETTINGS, MEMBER_COLORS } from '../../../domain/index.js';
 import {
   AccountNotFoundError,
   AdminRequiresAccountError,
   LastAdminError,
-  NotFamilyAdminError,
   PeriodChangeInProgressError,
 } from './families.errors.js';
 import { FamiliesService } from './families.service.js';
