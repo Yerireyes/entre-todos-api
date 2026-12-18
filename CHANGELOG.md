@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.13.0...v0.14.0) (2026-12-18)
+
+
+### Nuevas funcionalidades
+
+* **catalog:** crear, renombrar, ordenar y quitar categorías [API-CAT-0024] ([#41](https://github.com/Yerireyes/entre-todos-api/issues/41)) ([7238bdb](https://github.com/Yerireyes/entre-todos-api/commit/7238bdb5520bd4bdd725396eb0dad53850e639e2))
+
 ## [0.13.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.12.2...v0.13.0) (2026-12-18)
 
 
