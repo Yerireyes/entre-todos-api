@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  changePenaltyRule,
   checkPenaltyResolution,
   pickPenalty,
   shouldTriggerPenalty,
+  type PenaltyRuleShape,
   type PeriodHistoryEntry,
 } from './penalties.js';
 
@@ -93,5 +95,53 @@ describe('checkPenaltyResolution', () => {
         'penalty_already_resolved',
       );
     }
+  });
+});
+
+describe('changePenaltyRule', () => {
+  const consecutive: PenaltyRuleShape = {
+    mode: 'consecutive',
+    missesRequired: 2,
+    windowPeriods: null,
+  };
+  const window: PenaltyRuleShape = { mode: 'window', missesRequired: 2, windowPeriods: 4 };
+
+  it('cambia solo lo que se indica', () => {
+    expect(changePenaltyRule(consecutive, { missesRequired: 3 })).toEqual({
+      ...consecutive,
+      missesRequired: 3,
+    });
+    expect(changePenaltyRule(window, { windowPeriods: 6 })).toEqual({
+      ...window,
+      windowPeriods: 6,
+    });
+    expect(changePenaltyRule(window, {})).toEqual(window);
+  });
+
+  it('al pasar a consecutiva quita la ventana', () => {
+    expect(changePenaltyRule(window, { mode: 'consecutive' })).toEqual({
+      mode: 'consecutive',
+      missesRequired: 2,
+      windowPeriods: null,
+    });
+  });
+
+  it('una consecutiva no admite ventana', () => {
+    expect(changePenaltyRule(consecutive, { windowPeriods: 4 })).toBeNull();
+    expect(changePenaltyRule(window, { mode: 'consecutive', windowPeriods: 4 })).toBeNull();
+    expect(changePenaltyRule(consecutive, { windowPeriods: null })).toEqual(consecutive);
+  });
+
+  it('una por ventana necesita una ventana de al menos los incumplimientos', () => {
+    expect(changePenaltyRule(consecutive, { mode: 'window' })).toBeNull();
+    expect(changePenaltyRule(consecutive, { mode: 'window', windowPeriods: 1 })).toBeNull();
+    expect(changePenaltyRule(consecutive, { mode: 'window', windowPeriods: 2 })).toEqual({
+      mode: 'window',
+      missesRequired: 2,
+      windowPeriods: 2,
+    });
+    // Subir los incumplimientos por encima de la ventana actual tampoco vale.
+    expect(changePenaltyRule(window, { missesRequired: 5 })).toBeNull();
+    expect(changePenaltyRule(window, { windowPeriods: null })).toBeNull();
   });
 });

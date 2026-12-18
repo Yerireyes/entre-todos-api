@@ -85,6 +85,13 @@
       "when": 1797556512191,
       "tag": "0011_nombre_de_categoria_sin_mayusculas",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797557833578,
+      "tag": "0012_nombre_de_penitencia_sin_mayusculas",
+      "breakpoints": true
     }
   ]
 }

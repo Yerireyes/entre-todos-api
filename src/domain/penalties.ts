@@ -93,3 +93,31 @@ export function checkPenaltyResolution(
   if (assignment.status !== 'pending') return 'penalty_already_resolved';
   return null;
 }
+
+/** Lo que define cuándo dispara una regla. */
+export interface PenaltyRuleShape {
+  mode: PenaltyRuleMode;
+  missesRequired: number;
+  windowPeriods: number | null;
+}
+
+/**
+ * Aplica un cambio parcial a una regla. Al pasar a `consecutive` la ventana se quita sola. Devuelve
+ * `null` si el resultado no es válido: una ventana en una regla `consecutive`, una regla `window`
+ * sin ventana o con una ventana menor que los incumplimientos.
+ */
+export function changePenaltyRule(
+  current: PenaltyRuleShape,
+  change: Partial<PenaltyRuleShape>,
+): PenaltyRuleShape | null {
+  const mode = change.mode ?? current.mode;
+  const missesRequired = change.missesRequired ?? current.missesRequired;
+  if (mode === 'consecutive') {
+    if (change.windowPeriods != null) return null;
+    return { mode, missesRequired, windowPeriods: null };
+  }
+  const windowPeriods =
+    change.windowPeriods === undefined ? current.windowPeriods : change.windowPeriods;
+  if (windowPeriods === null || windowPeriods < missesRequired) return null;
+  return { mode, missesRequired, windowPeriods };
+}

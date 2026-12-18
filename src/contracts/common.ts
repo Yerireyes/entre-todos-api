@@ -99,6 +99,10 @@ export const API_ERROR_CODES = [
   'penalty_assignment_not_found',
   'cannot_resolve_penalty',
   'penalty_already_resolved',
+  'penalty_not_found',
+  'penalty_name_taken',
+  'penalty_rule_not_found',
+  'invalid_penalty_rule',
   'cannot_adjust_points',
   'too_many_attempts',
 ] as const;
