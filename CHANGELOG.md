@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.15.0...v0.16.0) (2026-12-18)
+
+
+### Nuevas funcionalidades
+
+* **auth:** entrar con Google [API-AUT-0026] ([#45](https://github.com/Yerireyes/entre-todos-api/issues/45)) ([1962919](https://github.com/Yerireyes/entre-todos-api/commit/19629191b81db462a214efe4399c41674067f11b))
+
 ## [0.15.0](https://github.com/Yerireyes/entre-todos-api/compare/v0.14.0...v0.15.0) (2026-12-18)
 
 
